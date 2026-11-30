@@ -1,0 +1,37 @@
+name: Synchroniser les rapports de performance
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier l'importateur
+        run: npm test
+
+      - name: Importer le classeur privé vers Supabase
+        run: npm run import:performance
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PERFORMANCE_REPORTS_BUCKET: performance-reports
+          PERFORMANCE_REPORTS_OBJECT: reporting-mensuel.xlsx

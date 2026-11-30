@@ -1,0 +1,42 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const ExcelJS = require('exceljs');
+const { normalizeAgentName, parsePerformanceWorkbook } = require('./import-performance-report');
+
+test('normalizes report names regardless of order, accents, and MED suffix', () => {
+  assert.equal(
+    normalizeAgentName('KOUAKOU Romain Gustave - MED'),
+    normalizeAgentName('Romain Gustave Kouakou')
+  );
+});
+
+test('parses monthly and weekly sheets without treating the TA name column as a metric', async () => {
+  const workbook = new ExcelJS.Workbook();
+  const monthlyRows = [
+    ['REPORTING AGENTS — GENEROSITY 2026/11/02 → 2026/11/24'],
+    ['Filter'],
+    ['TA', 'HEURES de Briefs', 'CU', 'MT DON'],
+    ['KOUAKOU Romain Gustave - MED', 6.25, 214, 70],
+    ['TOTAL', 6.25, 214, 70]
+  ];
+  const weeklyRows = [
+    ['REPORTING AGENTS — GENEROSITY 2026/11/02 → 2026/11/07'],
+    ['Filter'],
+    ['TA', 'HEURES de Briefs', 'CU', 'MT DON'],
+    ['KOUAKOU Romain Gustave - MED', 5.5, 106, 70]
+  ];
+  workbook.addWorksheet('Recap Mois').addRows(monthlyRows);
+  workbook.addWorksheet('S45').addRows(weeklyRows);
+
+  const records = await parsePerformanceWorkbook(await workbook.xlsx.writeBuffer(), 'report.xlsx');
+
+  assert.equal(records.length, 2);
+  assert.equal(records[0].agent_key, 'GUSTAVE KOUAKOU ROMAIN');
+  assert.equal(records[0].period_start, '2026-11-02');
+  assert.equal(records[0].metrics.CU, 214);
+  assert.equal(Object.hasOwn(records[0].metrics, 'TA'), false);
+  assert.equal(records[1].source_sheet, 'S45');
+  assert.equal(records[1].period_end, '2026-11-07');
+});

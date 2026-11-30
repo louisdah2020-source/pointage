@@ -1,0 +1,14 @@
+{
+  "name": "mediayab-pointage",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "import:performance": "node scripts/import-performance-report.js"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}
