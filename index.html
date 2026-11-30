@@ -309,9 +309,17 @@
         <div id="tab-agents">
           <h5>Ajouter un nouvel agent</h5>
           <div class="row g-2 mb-4">
-            <div class="col-md-7"><input type="text" id="newAgentName" class="form-control" placeholder="NOM COMPLET"></div>
+            <div class="col-md-7">
+              <label for="newAgentName" class="form-label small fw-bold">Nom exact du fichier Excel</label>
+              <input type="text" id="newAgentName" class="form-control" placeholder="Ex. KOUAKOU Romain Gustave - MED" autocomplete="off" required>
+              <small class="form-text text-muted">Respectez l’orthographe et l’ordre des noms du reporting Excel.</small>
+            </div>
             <div class="col-md-4"><input type="number" id="newAgentSalary" class="form-control" placeholder="SALAIRE BASE"></div>
             <div class="col-md-1"><button class="btn btn-primary w-100" onclick="ajouterAgent()"><i class="bi bi-plus-lg"></i></button></div>
+            <div class="col-12 form-check ms-2">
+              <input class="form-check-input" type="checkbox" id="confirmExcelAgentName">
+              <label class="form-check-label small" for="confirmExcelAgentName">Je confirme que le nom correspond exactement au reporting Excel.</label>
+            </div>
           </div>
           <hr>
           <h5>Liste du personnel</h5>
@@ -1298,7 +1306,7 @@
     const { data: importedPerformanceStats, error: importedPerfError } = await _supabase
       .from('monthly_performance_reports')
       .select('source_sheet, period_start, period_end, metrics')
-      .eq('agent_key', normalizePerformanceAgentName(name))
+      .in('agent_key', performanceAgentKeys(name))
       .order('period_start', { ascending: false })
       .order('source_sheet', { ascending: true });
 
@@ -1442,6 +1450,24 @@
       .filter(Boolean)
       .sort()
       .join(' ');
+  }
+
+  const PERFORMANCE_AGENT_ALIASES = {
+    'GUSTAVE KOUAKOU': ['GUSTAVE KOUAKOU ROMAIN'],
+    'OUFFOUE RAISSA': ['EDWIGE MARIE OUFFOUE'],
+    'AGNIFUL AMICHIA EDITH': ['AMICHIA EDITH'],
+    'FETE SANDRA': ['BETTY FETE'],
+    'DEBORA GBAZERE GUEHIBO ROXANE': ['DEBORA GBAZERE GUEHIBO'],
+    'DOH LOU OCTAVIE': ['DOH LOU OCTAVI'],
+    'DJEJDJE MEL': ['CEDRIC DAVID DJEDJE MEL'],
+    'EMMANUEL KOUAME PAUL': ['EMMANUEL KOUAME'],
+    'ABO ANDRE YVES': ['ABO YVES'],
+    'DAVID DRIN GUY N': ['DRIN GUY N']
+  };
+
+  function performanceAgentKeys(value) {
+    const key = normalizePerformanceAgentName(value);
+    return [key, ...(PERFORMANCE_AGENT_ALIASES[key] || [])];
   }
 
   function escapePerformanceHtml(value) {
@@ -2131,18 +2157,26 @@
   }
 
   async function ajouterAgent() {
-    const n = document.getElementById('newAgentName').value.trim().toUpperCase();
+    const n = document.getElementById('newAgentName').value.trim();
     const s = document.getElementById('newAgentSalary').value;
     
-    if (n) {
-      const agents = await getAgents();
-      if (agents.includes(n)) return alert("Existe déjà");
-      const { error } = await _supabase.from('agents').insert([{ name: n, salaire_base: s }]);
-      if (error) return alert("Erreur lors de l'ajout : " + error.message);
-      document.getElementById('newAgentName').value = "";
-      document.getElementById('newAgentSalary').value = "";
-      loadAdminData();
+    if (!n) return alert("Saisissez le nom exactement comme dans le fichier Excel.");
+    if (!document.getElementById('confirmExcelAgentName').checked) {
+      return alert("Confirmez que le nom correspond exactement au reporting Excel.");
     }
+
+    const agents = await getAgents();
+    const newNameKeys = performanceAgentKeys(n);
+    if (agents.some(agent => performanceAgentKeys(agent).some(key => newNameKeys.includes(key)))) {
+      return alert("Cet agent existe déjà.");
+    }
+
+    const { error } = await _supabase.from('agents').insert([{ name: n, salaire_base: s }]);
+    if (error) return alert("Erreur lors de l'ajout : " + error.message);
+    document.getElementById('newAgentName').value = "";
+    document.getElementById('newAgentSalary').value = "";
+    document.getElementById('confirmExcelAgentName').checked = false;
+    loadAdminData();
   }
 
   async function ajouterManager() {
