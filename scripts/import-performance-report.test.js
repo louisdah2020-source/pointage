@@ -41,3 +41,27 @@ test('parses monthly and weekly sheets without treating the TA name column as a 
   assert.equal(records[1].source_sheet, 'S45');
   assert.equal(records[1].period_end, '2026-11-07');
 });
+
+test('infers a weekly period from the monthly recap when a weekly tab has no date range', async () => {
+  const workbook = new ExcelJS.Workbook();
+  workbook.addWorksheet('Recap Mois').addRows([
+    ['REPORTING AGENTS 01/12/2026 au 31/12/2026'],
+    ['Filter'],
+    ['TA', 'CU'],
+    ['KOUAKOU Romain Gustave - MED', 214]
+  ]);
+  workbook.addWorksheet('S49').addRows([
+    ['Semaine 49'],
+    ['Filter'],
+    ['TA', 'CU'],
+    ['KOUAKOU Romain Gustave - MED', 52]
+  ]);
+
+  const records = await parsePerformanceWorkbook(await workbook.xlsx.writeBuffer(), 'report.xlsx', 'UNADEV');
+  const weeklyReport = records.find(record => record.source_sheet === 'S49');
+
+  assert.ok(weeklyReport);
+  assert.equal(weeklyReport.period_start, '2026-11-30');
+  assert.equal(weeklyReport.period_end, '2026-12-06');
+  assert.equal(weeklyReport.metrics.CU, 52);
+});

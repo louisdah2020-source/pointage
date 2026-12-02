@@ -42,6 +42,70 @@ function getExcelCellValue(cell) {
   return value;
 }
 
+function parseReportDate(value, sheetName) {
+  const [first, second, third] = value.split(/[/-]/);
+  if (first.length === 4) {
+    return parseIsoDate(first, second.padStart(2, '0'), third.padStart(2, '0'), sheetName);
+  }
+  return parseIsoDate(third, second.padStart(2, '0'), first.padStart(2, '0'), sheetName);
+}
+
+function getSheetPeriod(sheet, sheetName) {
+  const datePattern = '\\d{4}[/-]\\d{1,2}[/-]\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}';
+  const rangePattern = new RegExp(`(${datePattern})\\s*(?:→|->|–|—|-|\\b(?:au|to|à)\\b)\\s*(${datePattern})`, 'i');
+  const singleDatePattern = new RegExp(datePattern, 'g');
+  const columnCount = Math.min(Math.max(sheet.columnCount, 1), 20);
+
+  for (let rowIndex = 1; rowIndex <= Math.min(sheet.rowCount, 3); rowIndex++) {
+    const rowText = [];
+    for (let columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
+      const cell = sheet.getCell(rowIndex, columnIndex);
+      const value = getExcelCellValue(cell);
+      rowText.push(String(cell.text || value || ''));
+    }
+
+    const text = rowText.join(' ');
+    const range = text.match(rangePattern);
+    if (range) {
+      return {
+        start: parseReportDate(range[1], sheetName),
+        end: parseReportDate(range[2], sheetName)
+      };
+    }
+
+    const dates = [...text.matchAll(singleDatePattern)];
+    if (dates.length === 2) {
+      return {
+        start: parseReportDate(dates[0][0], sheetName),
+        end: parseReportDate(dates[1][0], sheetName)
+      };
+    }
+  }
+
+  return null;
+}
+
+function getIsoWeekPeriod(weekNumber, referenceStart, referenceEnd) {
+  if (weekNumber < 1 || weekNumber > 53) return null;
+
+  const startYear = Number(referenceStart.slice(0, 4));
+  const endYear = Number(referenceEnd.slice(0, 4));
+  const candidates = [];
+  for (let year = startYear - 1; year <= endYear + 1; year++) {
+    const januaryFourth = new Date(Date.UTC(year, 0, 4));
+    const weekdayOffset = (januaryFourth.getUTCDay() + 6) % 7;
+    const monday = new Date(Date.UTC(year, 0, 4 - weekdayOffset + (weekNumber - 1) * 7));
+    const sunday = new Date(monday.getTime() + 6 * 24 * 60 * 60 * 1000);
+    const start = monday.toISOString().slice(0, 10);
+    const end = sunday.toISOString().slice(0, 10);
+    const weekThursday = new Date(monday.getTime() + 3 * 24 * 60 * 60 * 1000);
+    if (weekThursday.getUTCFullYear() !== year) continue;
+    if (end >= referenceStart && start <= referenceEnd) candidates.push({ start, end });
+  }
+
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
 async function parsePerformanceWorkbook(buffer, sourceFile, campaign = DEFAULT_CAMPAIGN) {
   if (!CAMPAIGNS.includes(campaign)) {
     throw new Error('Campagne invalide.');
@@ -56,18 +120,31 @@ async function parsePerformanceWorkbook(buffer, sourceFile, campaign = DEFAULT_C
     throw new Error('La feuille « Recap Mois » est introuvable.');
   }
 
+  const recapSheetName = sheetNames.find(name => name.trim().toLowerCase() === 'recap mois');
+  const recapPeriod = getSheetPeriod(workbook.getWorksheet(recapSheetName), recapSheetName);
+  if (!recapPeriod) {
+    throw new Error(`Impossible de lire la période dans la feuille « ${recapSheetName} ».`);
+  }
+  if (recapPeriod.start > recapPeriod.end) {
+    throw new Error(`La période est inversée dans la feuille « ${recapSheetName} ».`);
+  }
+
   const records = [];
   for (const sheetName of sheetNames) {
     const sheet = workbook.getWorksheet(sheetName);
-    const titleCell = sheet.getCell(1, 1);
-    const title = String(titleCell.text || getExcelCellValue(titleCell) || '');
-    const period = title.match(/(\d{4})\/(\d{2})\/(\d{2})\s*(?:→|->|–|-)\s*(\d{4})\/(\d{2})\/(\d{2})/);
+    const period = sheetName === recapSheetName
+      ? recapPeriod
+      : (getSheetPeriod(sheet, sheetName) || getIsoWeekPeriod(
+        Number(sheetName.trim().slice(1)),
+        recapPeriod.start,
+        recapPeriod.end
+      ));
     if (!period) {
-      throw new Error(`Impossible de lire la période dans la feuille « ${sheetName} ».`);
+      throw new Error(`Impossible de lire la période dans la feuille « ${sheetName} ». Ajoutez ses dates dans les trois premières lignes ou vérifiez son numéro de semaine.`);
     }
 
-    const periodStart = parseIsoDate(period[1], period[2], period[3], sheetName);
-    const periodEnd = parseIsoDate(period[4], period[5], period[6], sheetName);
+    const periodStart = period.start;
+    const periodEnd = period.end;
     if (periodStart > periodEnd) {
       throw new Error(`La période est inversée dans la feuille « ${sheetName} ».`);
     }

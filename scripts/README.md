@@ -24,6 +24,8 @@ Le classeur historique est stocké dans le bucket Supabase privé `performance-r
 
 Les agents peuvent sélectionner la campagne et le mois à consulter dans leurs statistiques de
 rapports. La taille maximale actuelle du classeur reste de 3 Mo.
+Les feuilles hebdomadaires sans dates dans leur en-tête utilisent le numéro ISO de leur onglet
+(par exemple `S49`) et la période de la feuille « Recap Mois » pour déterminer leur semaine.
 
 Le workflow **Synchroniser les rapports de performance** reste disponible dans GitHub Actions
 pour réimporter le fichier historique déjà stocké. Après un remplacement manuel dans Storage,
