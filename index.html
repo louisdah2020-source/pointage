@@ -832,6 +832,7 @@
           <button class="nav-link" onclick="switchTab('tab-compta', this)"><i class="bi bi-cash-stack"></i> Paie</button>
           <button class="nav-link" onclick="switchTab('tab-managers', this)"><i class="bi bi-person-badge"></i> Managers</button>
           <button class="nav-link" onclick="switchTab('tab-archive', this)"><i class="bi bi-archive"></i> Archives</button>
+          <button class="nav-link" onclick="switchTab('tab-supervisor', this)"><i class="bi bi-graph-up-arrow"></i> Superviseur</button>
         </nav>
       </div>
       <div class="card-body p-4">
@@ -981,6 +982,54 @@
                 <tbody id="anomalyData"></tbody>
               </table>
             </div>
+          </div>
+        </div>
+
+        <!-- Onglet Superviseur -->
+        <div id="tab-supervisor" class="hidden">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h5 class="mb-1"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Tableau de supervision</h5>
+              <p class="small text-muted mb-0">Suivez les résultats de toutes les campagnes, mois et agents.</p>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="loadSupervisorReports()">
+              <i class="bi bi-arrow-clockwise me-1"></i>Actualiser
+            </button>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-lg-3">
+              <label for="supervisorCampaignFilter" class="form-label small fw-bold">Campagne</label>
+              <select id="supervisorCampaignFilter" class="form-select" onchange="renderSupervisorDashboard()"></select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <label for="supervisorMonthFilter" class="form-label small fw-bold">Mois</label>
+              <select id="supervisorMonthFilter" class="form-select" onchange="renderSupervisorDashboard()"></select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <label for="supervisorAgentFilter" class="form-label small fw-bold">Agent</label>
+              <select id="supervisorAgentFilter" class="form-select" onchange="renderSupervisorDashboard()"></select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <label for="supervisorMetricFilter" class="form-label small fw-bold">Indicateur de progression</label>
+              <select id="supervisorMetricFilter" class="form-select" onchange="renderSupervisorDashboard()"></select>
+            </div>
+          </div>
+          <div id="supervisorFeedback" class="alert rounded-4 shadow-sm hidden" role="status" aria-live="polite"></div>
+          <div id="supervisorSummary" class="row g-3 mb-3"></div>
+          <div class="card p-3 mb-4 shadow-sm">
+            <h6 class="fw-bold mb-3"><i class="bi bi-activity me-2 text-primary"></i>Courbe de progression</h6>
+            <div id="supervisorChartEmpty" class="small text-muted text-center py-4">Sélectionnez une campagne et un mois pour afficher la progression.</div>
+            <canvas id="supervisorProgressChart" class="hidden" style="max-height: 340px;"></canvas>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0">Toutes les statistiques</h6>
+            <span id="supervisorReportCount" class="badge rounded-pill text-bg-primary">0 rapport</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small">
+              <thead id="supervisorTableHead" class="table-light"></thead>
+              <tbody id="supervisorTableBody"></tbody>
+            </table>
           </div>
         </div>
 
@@ -1319,6 +1368,14 @@
       Chart.defaults.color = isDark ? '#e6eef7' : '#1b2b3a';
       Chart.defaults.borderColor = isDark ? 'rgba(180, 209, 232, 0.18)' : 'rgba(31, 78, 105, 0.13)';
       if (agentChart) agentChart.update('none');
+      if (supervisorProgressChart) {
+        const lineColor = isDark ? '#7dd3fc' : '#17647a';
+        supervisorProgressChart.data.datasets.forEach(dataset => {
+          dataset.borderColor = lineColor;
+          dataset.backgroundColor = isDark ? 'rgba(125, 211, 252, 0.14)' : 'rgba(23, 100, 122, 0.12)';
+        });
+        supervisorProgressChart.update('none');
+      }
     }
   }
 
@@ -1368,6 +1425,8 @@
 
   // --- GRAPHIQUE ADMIN ---
   let agentChart = null;
+  let supervisorProgressChart = null;
+  let supervisorReports = [];
   function updateAgentChart(agentName, logs) {
     const container = document.getElementById('chartContainer');
     if (!agentName) {
@@ -2464,9 +2523,238 @@
     document.getElementById('logRetentionDays').value = DEVICE_LOG_RETENTION_DAYS; // Afficher la valeur actuelle
   }
 
+  async function loadSupervisorReports() {
+    const feedback = document.getElementById('supervisorFeedback');
+    feedback.className = 'alert alert-info rounded-4 shadow-sm';
+    feedback.textContent = 'Chargement des statistiques de toutes les campagnes...';
+
+    try {
+      const pageSize = 1000;
+      const reports = [];
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await _supabase
+          .from('monthly_performance_reports')
+          .select('id, campaign, agent_name, source_sheet, period_start, period_end, metrics')
+          .order('campaign', { ascending: true })
+          .order('period_end', { ascending: true })
+          .order('id', { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw error;
+
+        const page = data || [];
+        reports.push(...page);
+        if (page.length < pageSize) break;
+      }
+
+      supervisorReports = reports;
+      feedback.className = 'alert rounded-4 shadow-sm hidden';
+      renderSupervisorDashboard();
+    } catch (error) {
+      console.error('Erreur lors du chargement des statistiques superviseur :', error);
+      feedback.className = 'alert alert-danger rounded-4 shadow-sm';
+      feedback.textContent = `Impossible de charger les statistiques : ${error.message || 'erreur inconnue.'}`;
+    }
+  }
+
+  function renderSupervisorDashboard() {
+    const campaignSelect = document.getElementById('supervisorCampaignFilter');
+    const monthSelect = document.getElementById('supervisorMonthFilter');
+    const agentSelect = document.getElementById('supervisorAgentFilter');
+    const metricSelect = document.getElementById('supervisorMetricFilter');
+    const previousCampaign = campaignSelect.value;
+    const previousMonth = monthSelect.value;
+    const previousAgent = agentSelect.value;
+    const previousMetric = metricSelect.value;
+    const campaigns = [...new Set(supervisorReports.map(report => report.campaign).filter(Boolean))].sort();
+    if (campaigns.length === 0) campaigns.push('APF', 'UNADEV');
+    const selectedCampaign = campaigns.includes(previousCampaign)
+      ? previousCampaign
+      : (campaigns.includes('UNADEV') ? 'UNADEV' : campaigns[0]);
+    const campaignReports = supervisorReports.filter(report => report.campaign === selectedCampaign);
+    const months = [...new Set(campaignReports
+      .map(report => String(report.period_end || '').slice(0, 7))
+      .filter(month => /^\d{4}-\d{2}$/.test(month)))].sort().reverse();
+    const currentMonth = toLocalISODate().slice(0, 7);
+    const selectedMonth = months.includes(previousMonth)
+      ? previousMonth
+      : (months.includes(currentMonth) ? currentMonth : (months[0] || ''));
+    const monthReports = campaignReports.filter(report =>
+      String(report.period_end || '').slice(0, 7) === selectedMonth
+    );
+    const agents = [...new Set(monthReports.map(report => report.agent_name).filter(Boolean))]
+      .sort((left, right) => left.localeCompare(right, 'fr'));
+    const selectedAgent = previousAgent === 'all' || agents.includes(previousAgent)
+      ? (previousAgent || 'all')
+      : 'all';
+    const metricNames = [...new Set(monthReports.flatMap(report => Object.keys(report.metrics || {})))]
+      .sort((left, right) => left.localeCompare(right, 'fr'));
+    const selectedMetric = metricNames.includes(previousMetric) ? previousMetric : (metricNames[0] || '');
+    const filteredReports = selectedAgent === 'all'
+      ? monthReports
+      : monthReports.filter(report => report.agent_name === selectedAgent);
+
+    const setOptions = (select, options, selected) => {
+      select.innerHTML = options.map(option =>
+        `<option value="${escapePerformanceHtml(option.value)}">${escapePerformanceHtml(option.label)}</option>`
+      ).join('');
+      select.value = selected;
+    };
+    const formatMonth = month => {
+      if (!month) return '';
+      const [year, monthNumber] = month.split('-').map(Number);
+      return new Date(year, monthNumber - 1, 1).toLocaleDateString('fr-FR', {
+        month: 'long',
+        year: 'numeric'
+      });
+    };
+
+    setOptions(campaignSelect, campaigns.map(campaign => ({ value: campaign, label: campaign })), selectedCampaign);
+    setOptions(monthSelect, months.length
+      ? months.map(month => ({ value: month, label: formatMonth(month) }))
+      : [{ value: '', label: 'Aucun mois disponible' }], selectedMonth);
+    monthSelect.disabled = months.length === 0;
+    setOptions(agentSelect, [
+      { value: 'all', label: 'Tous les agents' },
+      ...agents.map(agent => ({ value: agent, label: agent }))
+    ], selectedAgent);
+    setOptions(metricSelect, metricNames.length
+      ? metricNames.map(metric => ({ value: metric, label: metric }))
+      : [{ value: '', label: 'Aucun indicateur disponible' }], selectedMetric);
+    metricSelect.disabled = metricNames.length === 0;
+
+    const distinctPeriods = new Set(filteredReports.map(report => `${report.source_sheet}:${report.period_end}`));
+    const selectedAgents = new Set(filteredReports.map(report => report.agent_name));
+    document.getElementById('supervisorSummary').innerHTML = `
+      <div class="col-sm-4">
+        <div class="stats-card h-100"><small class="text-muted d-block">Agents suivis</small><h3 class="fw-bold mb-0">${selectedAgents.size}</h3></div>
+      </div>
+      <div class="col-sm-4">
+        <div class="stats-card h-100"><small class="text-muted d-block">Périodes analysées</small><h3 class="fw-bold mb-0">${distinctPeriods.size}</h3></div>
+      </div>
+      <div class="col-sm-4">
+        <div class="stats-card h-100"><small class="text-muted d-block">Lignes de statistiques</small><h3 class="fw-bold mb-0">${filteredReports.length}</h3></div>
+      </div>
+    `;
+
+    const reportCount = document.getElementById('supervisorReportCount');
+    reportCount.textContent = `${filteredReports.length} rapport${filteredReports.length === 1 ? '' : 's'}`;
+    document.getElementById('supervisorTableHead').innerHTML = `
+      <tr>
+        <th>Agent</th>
+        <th>Période</th>
+        ${metricNames.map(metric => `<th>${escapePerformanceHtml(metric)}</th>`).join('')}
+      </tr>
+    `;
+    document.getElementById('supervisorTableBody').innerHTML = filteredReports.length
+      ? [...filteredReports]
+        .sort((left, right) =>
+          String(left.period_start || '').localeCompare(String(right.period_start || '')) ||
+          String(left.source_sheet || '').localeCompare(String(right.source_sheet || '')) ||
+          String(left.agent_name || '').localeCompare(String(right.agent_name || ''), 'fr')
+        )
+        .map(report => `
+          <tr>
+            <td class="fw-semibold">${escapePerformanceHtml(report.agent_name)}</td>
+            <td>
+              <span class="d-block">${escapePerformanceHtml(report.period_start)} au ${escapePerformanceHtml(report.period_end)}</span>
+              <small class="text-muted">${String(report.source_sheet || '').trim().toLowerCase() === 'recap mois'
+                ? 'Récapitulatif mensuel'
+                : `Période ${escapePerformanceHtml(report.source_sheet)}`}</small>
+            </td>
+            ${metricNames.map(metric => {
+              const value = report.metrics && report.metrics[metric];
+              return `<td>${value == null || value === '' || !Number.isFinite(Number(value))
+                ? '—'
+                : escapePerformanceHtml(new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(Number(value)))}</td>`;
+            }).join('')}
+          </tr>
+        `).join('')
+      : `<tr><td colspan="${Math.max(2, metricNames.length + 2)}" class="text-center text-muted py-4">Aucune statistique pour cette sélection.</td></tr>`;
+
+    renderSupervisorProgression(filteredReports, selectedMetric, selectedAgent, selectedCampaign);
+  }
+
+  function renderSupervisorProgression(reports, metric, agent, campaign) {
+    const canvas = document.getElementById('supervisorProgressChart');
+    const emptyState = document.getElementById('supervisorChartEmpty');
+    if (supervisorProgressChart) {
+      supervisorProgressChart.destroy();
+      supervisorProgressChart = null;
+    }
+
+    const weeklyReports = reports.filter(report => /^s\d+$/i.test(String(report.source_sheet || '').trim()));
+    const progressionReports = weeklyReports.length
+      ? weeklyReports
+      : reports.filter(report => String(report.source_sheet || '').trim().toLowerCase() === 'recap mois');
+    const isRateMetric = /(taux|ratio|moyenne|average|rate|percent|%)/i.test(metric);
+    const periodValues = new Map();
+    for (const report of progressionReports) {
+      const rawValue = report.metrics && report.metrics[metric];
+      const value = Number(rawValue);
+      if (rawValue == null || rawValue === '' || !Number.isFinite(value)) continue;
+
+      const periodEnd = String(report.period_end || '');
+      const current = periodValues.get(periodEnd) || { total: 0, count: 0 };
+      current.total += value;
+      current.count++;
+      periodValues.set(periodEnd, current);
+    }
+
+    const points = [...periodValues.entries()].sort(([left], [right]) => left.localeCompare(right));
+    if (!metric || points.length === 0) {
+      canvas.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+      emptyState.textContent = reports.length
+        ? 'Aucune valeur numérique disponible pour cet indicateur.'
+        : 'Aucune statistique disponible pour cette campagne et ce mois.';
+      return;
+    }
+
+    const labels = points.map(([date]) => {
+      const [year, monthNumber, day] = date.split('-').map(Number);
+      return new Date(year, monthNumber - 1, day).toLocaleDateString('fr-FR', {
+        day: 'numeric',
+        month: 'short'
+      });
+    });
+    const values = points.map(([, point]) =>
+      agent === 'all' && isRateMetric ? point.total / point.count : point.total
+    );
+    const seriesLabel = agent === 'all'
+      ? `${isRateMetric ? 'Moyenne' : 'Total'} ${metric} — ${campaign}`
+      : `${metric} — ${agent}`;
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    const lineColor = isDark ? '#7dd3fc' : '#17647a';
+    canvas.classList.remove('hidden');
+    emptyState.classList.add('hidden');
+    supervisorProgressChart = new Chart(canvas.getContext('2d'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: seriesLabel,
+          data: values,
+          borderColor: lineColor,
+          backgroundColor: isDark ? 'rgba(125, 211, 252, 0.14)' : 'rgba(23, 100, 122, 0.12)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4,
+          pointHoverRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { intersect: false, mode: 'index' },
+        plugins: { legend: { display: true, position: 'bottom' } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+
   function switchTab(id, el) {
     // Masquer tous les onglets possibles pour éviter les superpositions
-    ['tab-agents', 'tab-reports', 'tab-conges', 'tab-gestion-detaillee', 'tab-effectif', 'tab-compta', 'tab-managers', 'tab-archive'].forEach(tabId => {
+    ['tab-agents', 'tab-reports', 'tab-conges', 'tab-gestion-detaillee', 'tab-effectif', 'tab-compta', 'tab-managers', 'tab-archive', 'tab-supervisor'].forEach(tabId => {
       const tabEl = document.getElementById(tabId);
       if (tabEl) tabEl.classList.add('hidden');
     });
@@ -2502,6 +2790,8 @@
         document.getElementById('payrollMonth').value = new Date().getMonth();
     } else if (id === 'tab-managers') {
         refreshAgentLists(); // Pour charger la liste des managers
+    } else if (id === 'tab-supervisor') {
+        loadSupervisorReports();
     }
   }
 
