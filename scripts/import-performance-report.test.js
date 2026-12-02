@@ -30,9 +30,10 @@ test('parses monthly and weekly sheets without treating the TA name column as a 
   workbook.addWorksheet('Recap Mois').addRows(monthlyRows);
   workbook.addWorksheet('S45').addRows(weeklyRows);
 
-  const records = await parsePerformanceWorkbook(await workbook.xlsx.writeBuffer(), 'report.xlsx');
+  const records = await parsePerformanceWorkbook(await workbook.xlsx.writeBuffer(), 'report.xlsx', 'APF');
 
   assert.equal(records.length, 2);
+  assert.equal(records[0].campaign, 'APF');
   assert.equal(records[0].agent_key, 'GUSTAVE KOUAKOU ROMAIN');
   assert.equal(records[0].period_start, '2026-11-02');
   assert.equal(records[0].metrics.CU, 214);

@@ -4,7 +4,7 @@ Ce dossier contient les scripts pour migrer les données historiques depuis MySQ
 
 ## Synchroniser les rapports mensuels Excel
 
-Le classeur de reporting est stocké dans le bucket Supabase privé `performance-reports`,
+Le classeur historique est stocké dans le bucket Supabase privé `performance-reports`,
 à l'emplacement `reporting-mensuel.xlsx`. Son contenu est importé dans
 `monthly_performance_reports` par le workflow GitHub Actions
 `.github/workflows/sync-performance-reports.yml`.
@@ -12,16 +12,21 @@ Le classeur de reporting est stocké dans le bucket Supabase privé `performance
 ### Configuration initiale
 
 1. Exécuter `scripts/migrations/add_monthly_performance_reports.sql` dans l'éditeur SQL Supabase.
+   Les rapports déjà enregistrés sont conservés et rattachés à UNADEV.
 2. Configurer sur Vercel les variables serveur `SUPABASE_URL`,
    `SUPABASE_SERVICE_ROLE_KEY` et `PERFORMANCE_UPLOAD_PASSWORD`. Utiliser un code aléatoire
    d'au moins 16 caractères; la clé `service_role` ne doit jamais être ajoutée au navigateur.
-3. Dans l'application, ouvrir l'espace Manager, saisir le code sécurisé de dépôt, choisir le
-   classeur `.xlsx` puis cliquer **Déposer et synchroniser le classeur**. Le serveur stocke le
-   fichier dans le bucket privé `performance-reports/reporting-mensuel.xlsx` et importe ses
-   statistiques immédiatement.
+3. Dans l'application, ouvrir l'espace Manager, choisir UNADEV ou APF, saisir le code sécurisé
+   de dépôt, choisir le classeur `.xlsx` puis cliquer **Déposer et synchroniser le classeur**.
+   Le serveur conserve chaque dépôt sous un chemin unique du bucket privé `performance-reports`
+   et importe ses statistiques immédiatement. Les rapports sont séparés par campagne et période;
+   un redépôt pour la même campagne et la même période met à jour ses statistiques.
+
+Les agents peuvent sélectionner la campagne et le mois à consulter dans leurs statistiques de
+rapports. La taille maximale actuelle du classeur reste de 3 Mo.
 
 Le workflow **Synchroniser les rapports de performance** reste disponible dans GitHub Actions
-pour importer de nouveau le fichier déjà stocké. Après un remplacement manuel dans Storage,
+pour réimporter le fichier historique déjà stocké. Après un remplacement manuel dans Storage,
 lancer ce workflow; un dépôt depuis l'application effectue déjà l'import.
 
 Pour tester l'importateur localement, installer les dépendances avec `npm ci`, puis lancer

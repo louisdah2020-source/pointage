@@ -1,5 +1,6 @@
 CREATE TABLE IF NOT EXISTS public.monthly_performance_reports (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    campaign text NOT NULL DEFAULT 'UNADEV',
     agent_name text NOT NULL,
     agent_key text NOT NULL,
     source_sheet text NOT NULL,
@@ -11,8 +12,13 @@ CREATE TABLE IF NOT EXISTS public.monthly_performance_reports (
     imported_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.monthly_performance_reports
+    ADD COLUMN IF NOT EXISTS campaign text NOT NULL DEFAULT 'UNADEV';
+
+DROP INDEX IF EXISTS public.monthly_performance_reports_agent_period_uq;
+
 CREATE UNIQUE INDEX IF NOT EXISTS monthly_performance_reports_agent_period_uq
-    ON public.monthly_performance_reports (agent_key, source_sheet, period_start, period_end);
+    ON public.monthly_performance_reports (campaign, agent_key, source_sheet, period_start, period_end);
 
 ALTER TABLE public.monthly_performance_reports ENABLE ROW LEVEL SECURITY;
 

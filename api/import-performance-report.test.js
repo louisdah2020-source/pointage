@@ -42,6 +42,30 @@ test('rejects an incorrect upload password before making network requests', asyn
   }
 });
 
+test('rejects an unknown campaign before making network requests', async () => {
+  setUploadEnvironment();
+  const originalFetch = global.fetch;
+  global.fetch = async () => {
+    throw new Error('fetch must not be called for an invalid campaign');
+  };
+
+  try {
+    const response = createResponse();
+    await handler({
+      method: 'POST',
+      body: {
+        password: process.env.PERFORMANCE_UPLOAD_PASSWORD,
+        campaign: 'AUTRE',
+        fileName: 'report.xlsx',
+        fileBase64: 'c2FtcGxl'
+      }
+    }, response);
+    assert.equal(response.statusCode, 400);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
 test('stores and imports a valid workbook through the protected endpoint', async () => {
   setUploadEnvironment();
   const workbook = new ExcelJS.Workbook();
@@ -63,14 +87,21 @@ test('stores and imports a valid workbook through the protected endpoint', async
     const response = createResponse();
     await handler({
       method: 'POST',
-      body: { password: process.env.PERFORMANCE_UPLOAD_PASSWORD, fileBase64 }
+      body: {
+        password: process.env.PERFORMANCE_UPLOAD_PASSWORD,
+        campaign: 'APF',
+        fileName: 'reporting-mensuel.xlsx',
+        fileBase64
+      }
     }, response);
 
     assert.equal(response.statusCode, 200);
     assert.equal(response.body.imported, 1);
     assert.equal(requests.length, 2);
-    assert.match(requests[0].url, /storage\/v1\/object\/performance-reports\/reporting-mensuel\.xlsx$/);
+    assert.match(requests[0].url, /storage\/v1\/object\/performance-reports\/reports\/APF\/[a-f0-9-]+-reporting-mensuel\.xlsx$/);
     assert.match(requests[1].url, /rest\/v1\/monthly_performance_reports/);
+    assert.equal(JSON.parse(requests[1].options.body)[0].campaign, 'APF');
+    assert.match(requests[1].url, /on_conflict=campaign%2Cagent_key%2Csource_sheet%2Cperiod_start%2Cperiod_end/);
   } finally {
     global.fetch = originalFetch;
   }

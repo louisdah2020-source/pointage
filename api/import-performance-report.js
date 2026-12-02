@@ -7,8 +7,8 @@ const {
 } = require('../scripts/import-performance-report');
 
 const BUCKET = 'performance-reports';
-const OBJECT_PATH = 'reporting-mensuel.xlsx';
 const MAX_FILE_BYTES = 3 * 1024 * 1024;
+const CAMPAIGNS = ['UNADEV', 'APF'];
 
 module.exports = async function handler(request, response) {
   if (request.method !== 'POST') {
@@ -27,12 +27,18 @@ module.exports = async function handler(request, response) {
   if (typeof body.password !== 'string') {
     return response.status(400).json({ error: 'Code de dépôt manquant.' });
   }
-
   const expectedPassword = Buffer.from(uploadPassword);
   const receivedPassword = Buffer.from(body.password);
   if (expectedPassword.length !== receivedPassword.length ||
       !crypto.timingSafeEqual(expectedPassword, receivedPassword)) {
     return response.status(401).json({ error: 'Code de dépôt incorrect.' });
+  }
+
+  if (!CAMPAIGNS.includes(body.campaign)) {
+    return response.status(400).json({ error: 'Sélectionnez une campagne valide (UNADEV ou APF).' });
+  }
+  if (typeof body.fileName !== 'string' || !body.fileName.toLowerCase().endsWith('.xlsx')) {
+    return response.status(400).json({ error: 'Nom de classeur Excel invalide.' });
   }
 
   if (typeof body.fileBase64 !== 'string' ||
@@ -46,15 +52,19 @@ module.exports = async function handler(request, response) {
     return response.status(400).json({ error: 'Le fichier transmis est invalide.' });
   }
 
+  const sourceFile = body.fileName.replace(/\\/g, '/').split('/').pop();
+  const storageFileName = sourceFile.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const objectPath = `reports/${body.campaign}/${crypto.randomUUID()}-${storageFileName}`;
+
   let records;
   try {
-    records = await parsePerformanceWorkbook(workbookBuffer, OBJECT_PATH);
+    records = await parsePerformanceWorkbook(workbookBuffer, sourceFile, body.campaign);
   } catch (error) {
     return response.status(422).json({ error: `Classeur Excel invalide : ${error.message}` });
   }
 
   try {
-    const encodedPath = OBJECT_PATH.split('/').map(encodeURIComponent).join('/');
+    const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
     const storageUrl = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/${BUCKET}/${encodedPath}`;
     const storageResponse = await fetch(storageUrl, {
       method: 'POST',

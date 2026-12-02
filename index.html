@@ -99,8 +99,435 @@
       background: var(--manager-color);
       color: white;
     }
+    :root {
+      color-scheme: light;
+      --surface-color: rgba(255, 255, 255, 0.94);
+      --surface-raised: #ffffff;
+      --surface-muted: #f1f7fb;
+      --text-color: #1b2b3a;
+      --muted-color: #687b8c;
+      --border-color: rgba(31, 78, 105, 0.13);
+      --shadow-color: rgba(27, 57, 78, 0.12);
+      --primary-color: #17647a;
+      --accent-color: #35a9cb;
+      --success-color: #138767;
+      --danger-color: #d94f61;
+      --bg-app: #f1f7fb;
+      --manager-color: #7354c9;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --surface-color: rgba(20, 32, 46, 0.96);
+      --surface-raised: #182638;
+      --surface-muted: #202f42;
+      --text-color: #e6eef7;
+      --muted-color: #a7b6c8;
+      --border-color: rgba(180, 209, 232, 0.15);
+      --shadow-color: rgba(0, 0, 0, 0.28);
+      --primary-color: #7dd3fc;
+      --accent-color: #62c6ea;
+      --success-color: #52d2a7;
+      --danger-color: #ff8291;
+      --bg-app: #0c1521;
+      --manager-color: #c4b5fd;
+    }
+    :root[data-bs-theme="dark"] {
+      --bs-body-bg: #0c1521;
+      --bs-body-color: #e6eef7;
+      --bs-secondary-color: #a7b6c8;
+      --bs-tertiary-bg: #202f42;
+      --bs-border-color: rgba(180, 209, 232, 0.15);
+    }
+    body {
+      position: relative;
+      isolation: isolate;
+      overflow-x: hidden;
+      padding: 78px 0 48px;
+      color: var(--text-color);
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(181, 227, 247, 0.58), transparent 36%),
+        radial-gradient(ellipse at 88% 28%, rgba(211, 199, 245, 0.38), transparent 32%),
+        linear-gradient(145deg, #f8fbff 0%, #eaf3f8 55%, #f5f7fc 100%);
+      background-attachment: fixed;
+      transition: background-color 240ms ease, color 240ms ease;
+    }
+    :root[data-theme="dark"] body {
+      background:
+        radial-gradient(ellipse at 12% 8%, rgba(24, 91, 112, 0.3), transparent 38%),
+        radial-gradient(ellipse at 88% 28%, rgba(83, 59, 126, 0.25), transparent 34%),
+        linear-gradient(145deg, #0b1420 0%, #111d2b 55%, #101827 100%);
+    }
+    .app-container {
+      position: relative;
+      z-index: 3;
+      max-width: 1120px;
+      padding-right: 1.25rem;
+      padding-left: 1.25rem;
+    }
+    .card {
+      color: var(--text-color);
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      box-shadow: 0 18px 48px var(--shadow-color);
+      backdrop-filter: blur(14px);
+      transition: background-color 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
+    }
+    .card:hover {
+      box-shadow: 0 22px 54px var(--shadow-color);
+    }
+    .card-body {
+      color: var(--text-color);
+    }
+    .admin-header {
+      background: linear-gradient(125deg, #12485a, #176b77);
+      border-radius: 20px;
+      box-shadow: 0 12px 28px rgba(13, 69, 84, 0.24);
+    }
+    .manager-header {
+      background: linear-gradient(125deg, #5c43aa, #8164d6);
+    }
+    .nav-pills .nav-link {
+      flex: 1 1 120px;
+      padding: 0.8rem 0.65rem;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      color: rgba(255, 255, 255, 0.76);
+      font-size: 0.9rem;
+      transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+    }
+    .nav-pills .nav-link i {
+      font-size: 1.1rem;
+    }
+    .nav-pills .nav-link:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+    }
+    .nav-pills .nav-link.active {
+      color: #123b49;
+      background: #d8f3fa;
+      box-shadow: 0 4px 14px rgba(5, 36, 44, 0.14);
+    }
+    .form-control,
+    .form-select {
+      min-height: 48px;
+      padding: 0.7rem 1rem;
+      color: var(--text-color);
+      background-color: var(--surface-muted);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      font-size: 1rem;
+      transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .form-control::placeholder {
+      color: var(--muted-color);
+      opacity: 0.8;
+    }
+    .form-control:focus,
+    .form-select:focus {
+      color: var(--text-color);
+      background-color: var(--surface-raised);
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 0.22rem rgba(53, 169, 203, 0.17);
+    }
+    .form-label,
+    .form-check-label,
+    h1, h2, h3, h4, h5, h6 {
+      color: var(--text-color);
+    }
+    #liveClock {
+      display: inline-block;
+      padding: 0.15rem 1rem;
+      color: var(--primary-color);
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      box-shadow: 0 8px 26px var(--shadow-color);
+      text-shadow: 0 0 22px rgba(53, 169, 203, 0.25);
+    }
+    #liveDate {
+      margin-top: 0.7rem;
+      color: var(--muted-color) !important;
+    }
+    .logo-img {
+      max-width: 86px;
+    }
+    .btn {
+      border-radius: 12px;
+      font-weight: 600;
+      transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    }
+    .btn:not(.btn-link):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 7px 18px var(--shadow-color);
+    }
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(125deg, #17647a, #2589a0);
+      border-color: transparent;
+    }
+    .btn-primary:hover,
+    .btn-primary:focus {
+      color: #fff;
+      background: linear-gradient(125deg, #12566a, #1d788f);
+      border-color: transparent;
+    }
+    .btn-manager {
+      background: linear-gradient(125deg, #6247b8, #856bd8);
+      border: 0;
+    }
+    .history-item,
+    .list-group-item {
+      color: var(--text-color);
+      background: var(--surface-muted);
+      border-color: var(--border-color);
+      border-radius: 14px;
+    }
+    .stats-card {
+      padding: 1.2rem;
+      color: var(--text-color);
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-bottom: 4px solid var(--accent-color);
+      border-radius: 18px;
+      box-shadow: 0 10px 24px var(--shadow-color);
+    }
+    .table {
+      --bs-table-color: var(--text-color);
+      --bs-table-bg: transparent;
+      --bs-table-border-color: var(--border-color);
+      --bs-table-hover-bg: rgba(53, 169, 203, 0.08);
+    }
+    .table-light {
+      --bs-table-color: var(--text-color);
+      --bs-table-bg: var(--surface-muted);
+      --bs-table-border-color: var(--border-color);
+    }
+    .modal-content {
+      color: var(--text-color);
+      background: var(--surface-raised);
+      border: 1px solid var(--border-color);
+      border-radius: 22px;
+      box-shadow: 0 24px 70px var(--shadow-color);
+    }
+    .modal-body,
+    .modal-footer {
+      color: var(--text-color);
+    }
+    .text-muted,
+    .form-text {
+      color: var(--muted-color) !important;
+    }
+    .bg-white {
+      color: var(--text-color) !important;
+      background-color: var(--surface-raised) !important;
+    }
+    .bg-light {
+      color: var(--text-color) !important;
+      background-color: var(--surface-muted) !important;
+    }
+    .theme-toggle {
+      position: fixed;
+      z-index: 10;
+      top: 58px;
+      right: max(18px, calc((100vw - 1200px) / 2));
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-height: 42px;
+      padding: 0.55rem 0.9rem;
+      color: var(--text-color);
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      box-shadow: 0 8px 24px var(--shadow-color);
+      backdrop-filter: blur(12px);
+    }
+    .theme-toggle i {
+      color: var(--primary-color);
+      font-size: 1.1rem;
+    }
+    .christmas-garland {
+      position: absolute;
+      z-index: 8;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 62px;
+      overflow: hidden;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.15));
+    }
+    .christmas-garland svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 58px;
+    }
+    .garland-leaves {
+      fill: none;
+      stroke: #1d6749;
+      stroke-width: 8;
+      stroke-linecap: round;
+    }
+    .garland-wire {
+      fill: none;
+      stroke: rgba(26, 44, 37, 0.78);
+      stroke-width: 1.5;
+    }
+    .christmas-bulb {
+      position: absolute;
+      width: 10px;
+      height: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: 50% 50% 45% 45%;
+      animation: christmas-glow 2.4s ease-in-out infinite alternate;
+    }
+    .christmas-bulb::before {
+      position: absolute;
+      top: -4px;
+      left: 3px;
+      width: 4px;
+      height: 4px;
+      content: "";
+      background: #35433e;
+      border-radius: 2px 2px 0 0;
+    }
+    .bulb-red { background: #ff5364; box-shadow: 0 0 12px #ff5364; }
+    .bulb-gold { background: #ffd166; box-shadow: 0 0 14px #ffd166; animation-delay: 0.5s; }
+    .bulb-blue { background: #66d9ef; box-shadow: 0 0 12px #66d9ef; animation-delay: 1s; }
+    .bulb-green { background: #68dc91; box-shadow: 0 0 12px #68dc91; animation-delay: 1.5s; }
+    .snowfall {
+      position: fixed;
+      z-index: 2;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background-repeat: repeat;
+      will-change: transform;
+    }
+    .snowfall--far {
+      opacity: 0.62;
+      background-image:
+        radial-gradient(2px 2px at 30px 40px, rgba(255, 255, 255, 0.92) 98%, transparent),
+        radial-gradient(2px 2px at 100px 120px, rgba(255, 255, 255, 0.82) 98%, transparent),
+        radial-gradient(1.5px 1.5px at 170px 70px, rgba(255, 255, 255, 0.88) 98%, transparent);
+      background-size: 230px 210px;
+      animation: snowfall-drift 23s linear infinite;
+    }
+    .snowfall--near {
+      opacity: 0.45;
+      background-image:
+        radial-gradient(4px 4px at 70px 60px, rgba(255, 255, 255, 0.92) 96%, transparent),
+        radial-gradient(3px 3px at 190px 150px, rgba(255, 255, 255, 0.8) 96%, transparent),
+        radial-gradient(2.5px 2.5px at 250px 30px, rgba(255, 255, 255, 0.9) 96%, transparent);
+      background-size: 320px 280px;
+      animation: snowfall-drift 16s linear infinite reverse;
+    }
+    .snow-orb {
+      position: fixed;
+      z-index: 2;
+      width: 38px;
+      aspect-ratio: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 32% 28%, #fff 0 8%, #e7f7ff 28%, #91cbe2 72%, rgba(80, 153, 183, 0.35) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      border-radius: 50%;
+      box-shadow: inset -5px -7px 12px rgba(43, 119, 147, 0.22), 0 8px 28px rgba(77, 156, 184, 0.2);
+      animation: snow-orb-float 5s ease-in-out infinite;
+    }
+    .snow-orb--one { top: 32%; left: 3%; }
+    .snow-orb--two { top: 66%; right: 3%; width: 28px; animation-delay: -2s; }
+    .snow-orb--three { top: 82%; left: 7%; width: 20px; animation-delay: -3.2s; }
+    @keyframes christmas-glow {
+      from { filter: brightness(0.82); }
+      to { filter: brightness(1.25); }
+    }
+    @keyframes snowfall-drift {
+      from { transform: translate3d(0, -180px, 0); }
+      to { transform: translate3d(24px, 100vh, 0); }
+    }
+    @keyframes snow-orb-float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-14px); }
+    }
+    :root[data-theme="dark"] .text-dark {
+      color: var(--text-color) !important;
+    }
+    :root[data-theme="dark"] .bg-white,
+    :root[data-theme="dark"] .bg-light {
+      color: var(--text-color) !important;
+    }
+    :root[data-theme="dark"] .table-light {
+      --bs-table-color: var(--text-color);
+      --bs-table-bg: var(--surface-muted);
+    }
+    :root[data-theme="dark"] #agentMonthlyHistory .alert-info,
+    :root[data-theme="dark"] #managerMonthlyHistory .alert-info {
+      color: var(--text-color) !important;
+      background-color: var(--surface-muted) !important;
+    }
+    :root[data-theme="dark"] .snowfall--far,
+    :root[data-theme="dark"] .snowfall--near {
+      opacity: 0.68;
+    }
+    @media (max-width: 767.98px) {
+      body {
+        padding-top: 76px;
+      }
+      .app-container {
+        padding-right: 0.8rem;
+        padding-left: 0.8rem;
+      }
+      .card {
+        padding: 1.25rem !important;
+        border-radius: 20px;
+      }
+      #liveClock {
+        font-size: clamp(2.8rem, 12vw, 4rem);
+      }
+      .theme-toggle {
+        top: 58px;
+        right: 12px;
+        min-height: 38px;
+        padding: 0.45rem 0.7rem;
+        font-size: 0.8rem;
+      }
+      .christmas-garland {
+        height: 48px;
+      }
+      .christmas-garland svg {
+        height: 48px;
+      }
+      .christmas-bulb {
+        width: 8px;
+        height: 11px;
+      }
+      .snow-orb {
+        width: 24px;
+      }
+      .snow-orb--two { width: 18px; }
+      .snow-orb--three { width: 14px; }
+      .nav-pills .nav-link {
+        flex-basis: 100px;
+        padding: 0.65rem 0.45rem;
+        font-size: 0.78rem;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
     @media print {
       body * { visibility: hidden !important; }
+      .christmas-garland, .snowfall, .snow-orb, .theme-toggle { display: none !important; }
       #payslipModal, #payslipModal * { visibility: visible !important; }
       #payslipModal { position: fixed; left: 0; top: 0; width: 100%; margin: 0; padding: 0; display: block !important; opacity: 1 !important; }
       .modal-dialog { max-width: 100% !important; margin: 0 !important; }
@@ -111,6 +538,34 @@
   </style>
 </head>
 <body>
+
+<div class="christmas-garland" aria-hidden="true">
+  <svg viewBox="0 0 1440 62" preserveAspectRatio="none">
+    <path class="garland-leaves" d="M0 4 C150 52 230 52 360 4 S570 52 720 4 S930 52 1080 4 S1290 52 1440 4"></path>
+    <path class="garland-wire" d="M0 4 C150 52 230 52 360 4 S570 52 720 4 S930 52 1080 4 S1290 52 1440 4"></path>
+  </svg>
+  <span class="christmas-bulb bulb-red" style="left: 5%; top: 12px"></span>
+  <span class="christmas-bulb bulb-gold" style="left: 14%; top: 31px"></span>
+  <span class="christmas-bulb bulb-blue" style="left: 23%; top: 38px"></span>
+  <span class="christmas-bulb bulb-green" style="left: 32%; top: 28px"></span>
+  <span class="christmas-bulb bulb-red" style="left: 41%; top: 14px"></span>
+  <span class="christmas-bulb bulb-gold" style="left: 50%; top: 23px"></span>
+  <span class="christmas-bulb bulb-blue" style="left: 59%; top: 38px"></span>
+  <span class="christmas-bulb bulb-green" style="left: 68%; top: 34px"></span>
+  <span class="christmas-bulb bulb-red" style="left: 77%; top: 18px"></span>
+  <span class="christmas-bulb bulb-gold" style="left: 86%; top: 13px"></span>
+  <span class="christmas-bulb bulb-blue" style="left: 95%; top: 31px"></span>
+</div>
+<div class="snowfall snowfall--far" aria-hidden="true"></div>
+<div class="snowfall snowfall--near" aria-hidden="true"></div>
+<span class="snow-orb snow-orb--one" aria-hidden="true"></span>
+<span class="snow-orb snow-orb--two" aria-hidden="true"></span>
+<span class="snow-orb snow-orb--three" aria-hidden="true"></span>
+
+<button id="themeToggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Activer le mode sombre" aria-pressed="false">
+  <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+  <span>Mode sombre</span>
+</button>
 
 <div class="container app-container">
   <div class="d-flex justify-content-between align-items-center mb-5">
@@ -260,7 +715,15 @@
 
     <div id="performanceStatsUploadSection" class="card p-4 mt-4">
         <h6 class="fw-bold mb-3"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Déposer le reporting Excel</h6>
-        <p class="small text-muted">Le classeur est envoyé au stockage privé et ses statistiques sont importées immédiatement.</p>
+        <p class="small text-muted">Choisissez une campagne. Chaque dépôt est conservé et ses statistiques sont importées immédiatement.</p>
+        <div class="mb-3">
+            <label for="performanceUploadCampaign" class="form-label small fw-bold">Campagne du classeur</label>
+            <select id="performanceUploadCampaign" class="form-select">
+                <option value="" disabled selected>Choisir une campagne...</option>
+                <option value="UNADEV">UNADEV</option>
+                <option value="APF">APF</option>
+            </select>
+        </div>
         <div class="mb-3">
             <label for="monthlyPerformanceFileInput" class="form-label small fw-bold">Classeur Excel (.xlsx, 3 Mo maximum)</label>
             <input type="file" id="monthlyPerformanceFileInput" class="form-control" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
@@ -770,6 +1233,35 @@
   const MANAGER_PWD = "MANAGER123";
   let currentPointage = null; // État global pour synchroniser l'UI avec la base de données
   let lastNotificationMinute = -1;
+  let agentImportedPerformanceReports = [];
+
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    document.documentElement.dataset.bsTheme = isDark ? 'dark' : 'light';
+    localStorage.setItem('pointage-theme', isDark ? 'dark' : 'light');
+
+    const button = document.getElementById('themeToggle');
+    if (!button) return;
+    button.querySelector('i').className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+    button.querySelector('span').textContent = isDark ? 'Mode clair' : 'Mode sombre';
+    button.setAttribute('aria-label', isDark ? 'Activer le mode clair' : 'Activer le mode sombre');
+    button.setAttribute('aria-pressed', String(isDark));
+    if (typeof Chart !== 'undefined') {
+      Chart.defaults.color = isDark ? '#e6eef7' : '#1b2b3a';
+      Chart.defaults.borderColor = isDark ? 'rgba(180, 209, 232, 0.18)' : 'rgba(31, 78, 105, 0.13)';
+      if (agentChart) agentChart.update('none');
+    }
+  }
+
+  function initializeTheme() {
+    const savedTheme = localStorage.getItem('pointage-theme');
+    applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+  }
+
+  function toggleTheme() {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  }
 
   // --- GRAPHIQUE ADMIN ---
   let agentChart = null;
@@ -1305,7 +1797,7 @@
     importedPerformanceStatsDiv.innerHTML = '<div class="small text-muted">Chargement des rapports de performance...</div>';
     const { data: importedPerformanceStats, error: importedPerfError } = await _supabase
       .from('monthly_performance_reports')
-      .select('source_sheet, period_start, period_end, metrics')
+      .select('campaign, source_sheet, period_start, period_end, metrics')
       .in('agent_key', performanceAgentKeys(name))
       .order('period_start', { ascending: false })
       .order('source_sheet', { ascending: true });
@@ -1313,62 +1805,9 @@
     if (importedPerfError) {
         console.error('Erreur lors du chargement des rapports de performance:', importedPerfError);
         importedPerformanceStatsDiv.innerHTML = '<div class="alert alert-warning small">Les rapports de performance sont temporairement indisponibles.</div>';
-    } else if (!importedPerformanceStats || importedPerformanceStats.length === 0) {
-        importedPerformanceStatsDiv.innerHTML = '<div class="alert alert-light small text-muted">Aucun rapport de performance trouvé pour ce profil.</div>';
     } else {
-        const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-        const isMonthlyRecap = report => String(report.source_sheet || '').trim().toLowerCase() === 'recap mois';
-        const latestMonthlyRecap = importedPerformanceStats
-            .filter(report => isMonthlyRecap(report) && String(report.period_end || '').slice(0, 7) === currentMonth)
-            .reduce((latest, report) => !latest || report.period_end > latest.period_end ? report : latest, null);
-        const historyReports = importedPerformanceStats.filter(report =>
-            !isMonthlyRecap(report) || String(report.period_end || '').slice(0, 7) !== currentMonth
-        );
-        const renderMetrics = metrics => Object.entries(metrics || {}).map(([label, value]) => `
-            <div class="col-6 col-md-4">
-                <div class="p-2 bg-white rounded-2 h-100">
-                    <small class="text-muted d-block">${escapePerformanceHtml(label)}</small>
-                    <strong class="small">${escapePerformanceHtml(new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(Number(value)))}</strong>
-                </div>
-            </div>
-        `).join('');
-        const renderReportCard = (report, title, periodLabel) => `
-            <div class="p-3 bg-light rounded-3">
-                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                    <strong class="small">${title}</strong>
-                    <span class="text-muted text-end" style="font-size:0.7rem">${periodLabel}</span>
-                </div>
-                <div class="row g-2">${renderMetrics(report.metrics)}</div>
-            </div>
-        `;
-
-        importedPerformanceStatsDiv.innerHTML = `
-            <hr class="my-3">
-            <h6 class="fw-bold small mb-2 text-uppercase text-muted">Mes statistiques des rapports</h6>
-            <div class="d-flex flex-column gap-2">
-                ${latestMonthlyRecap
-                    ? renderReportCard(
-                        latestMonthlyRecap,
-                        'Cumul du mois en cours',
-                        `Cumul arrêté au ${escapePerformanceHtml(latestMonthlyRecap.period_end)}`
-                    )
-                    : '<div class="alert alert-light small text-muted">Aucun cumul du mois en cours n’a encore été importé.</div>'}
-                ${historyReports.length ? `
-                    <h6 class="fw-bold small mt-2 mb-0 text-uppercase text-muted">Détail des autres périodes</h6>
-                    ${historyReports.map(report => {
-                    const sheetName = String(report.source_sheet || '');
-                    const reportTitle = sheetName.trim().toLowerCase() === 'recap mois'
-                        ? 'Récapitulatif mensuel'
-                        : `Période ${escapePerformanceHtml(sheetName)}`;
-                    return renderReportCard(
-                        report,
-                        reportTitle,
-                        `${escapePerformanceHtml(report.period_start)} au ${escapePerformanceHtml(report.period_end)}`
-                    );
-                }).join('')}
-                ` : ''}
-            </div>
-        `;
+        agentImportedPerformanceReports = importedPerformanceStats || [];
+        renderAgentImportedPerformanceStats();
     }
 
     // Gestion du cumul mensuel (toujours visible pour le mois en cours)
@@ -1478,6 +1917,104 @@
       '"': '&quot;',
       "'": '&#39;'
     })[character]);
+  }
+
+  function renderAgentImportedPerformanceStats() {
+    const container = document.getElementById('agentImportedPerformanceStats');
+    const previousCampaign = document.getElementById('agentPerformanceCampaign')?.value;
+    const previousMonth = document.getElementById('agentPerformanceMonth')?.value;
+    const campaigns = ['UNADEV', 'APF'];
+    const currentMonth = toLocalISODate().slice(0, 7);
+    const campaignWithCurrentReports = campaigns.find(campaign => agentImportedPerformanceReports.some(report =>
+      (report.campaign || 'UNADEV') === campaign && String(report.period_end || '').slice(0, 7) === currentMonth
+    ));
+    const campaignWithReports = campaigns.find(campaign => agentImportedPerformanceReports.some(report =>
+      (report.campaign || 'UNADEV') === campaign
+    ));
+    const selectedCampaign = campaigns.includes(previousCampaign)
+      ? previousCampaign
+      : (campaignWithCurrentReports || campaignWithReports || 'UNADEV');
+    const campaignReports = agentImportedPerformanceReports.filter(report =>
+      (report.campaign || 'UNADEV') === selectedCampaign
+    );
+    const months = [...new Set(campaignReports
+      .map(report => String(report.period_end || '').slice(0, 7))
+      .filter(month => /^\d{4}-\d{2}$/.test(month)))].sort().reverse();
+    const selectedMonth = months.includes(previousMonth)
+      ? previousMonth
+      : (months.includes(currentMonth) ? currentMonth : (months[0] || ''));
+    const monthLabel = month => {
+      const [year, monthNumber] = month.split('-').map(Number);
+      return new Date(year, monthNumber - 1, 1).toLocaleDateString('fr-FR', {
+        month: 'long',
+        year: 'numeric'
+      });
+    };
+    const isMonthlyRecap = report => String(report.source_sheet || '').trim().toLowerCase() === 'recap mois';
+    const selectedReports = campaignReports.filter(report =>
+      String(report.period_end || '').slice(0, 7) === selectedMonth
+    );
+    const latestMonthlyRecap = selectedReports
+      .filter(isMonthlyRecap)
+      .reduce((latest, report) => !latest || report.period_end > latest.period_end ? report : latest, null);
+    const detailReports = selectedReports.filter(report => !isMonthlyRecap(report));
+    const renderMetrics = metrics => Object.entries(metrics || {}).map(([label, value]) => `
+      <div class="col-6 col-md-4">
+        <div class="p-2 bg-white rounded-2 h-100">
+          <small class="text-muted d-block">${escapePerformanceHtml(label)}</small>
+          <strong class="small">${escapePerformanceHtml(new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(Number(value)))}</strong>
+        </div>
+      </div>
+    `).join('');
+    const renderReportCard = (report, title, periodLabel) => `
+      <div class="p-3 bg-light rounded-3">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <strong class="small">${title}</strong>
+          <span class="text-muted text-end" style="font-size:0.7rem">${periodLabel}</span>
+        </div>
+        <div class="row g-2">${renderMetrics(report.metrics)}</div>
+      </div>
+    `;
+
+    container.innerHTML = `
+      <hr class="my-3">
+      <h6 class="fw-bold small mb-2 text-uppercase text-muted">Mes statistiques des rapports</h6>
+      <div class="row g-2 mb-3">
+        <div class="col-sm-6">
+          <label for="agentPerformanceCampaign" class="form-label small fw-bold">Campagne</label>
+          <select id="agentPerformanceCampaign" class="form-select form-select-sm" onchange="renderAgentImportedPerformanceStats()">
+            ${campaigns.map(campaign => `<option value="${campaign}" ${campaign === selectedCampaign ? 'selected' : ''}>${campaign}</option>`).join('')}
+          </select>
+        </div>
+        <div class="col-sm-6">
+          <label for="agentPerformanceMonth" class="form-label small fw-bold">Mois</label>
+          <select id="agentPerformanceMonth" class="form-select form-select-sm" onchange="renderAgentImportedPerformanceStats()" ${months.length ? '' : 'disabled'}>
+            ${months.length
+              ? months.map(month => `<option value="${month}" ${month === selectedMonth ? 'selected' : ''}>${escapePerformanceHtml(monthLabel(month))}</option>`).join('')
+              : '<option value="">Aucun mois disponible</option>'}
+          </select>
+        </div>
+      </div>
+      <div class="d-flex flex-column gap-2">
+        ${selectedReports.length
+          ? `${latestMonthlyRecap
+              ? renderReportCard(
+                latestMonthlyRecap,
+                `Cumul de ${escapePerformanceHtml(monthLabel(selectedMonth))}`,
+                `Arrêté au ${escapePerformanceHtml(latestMonthlyRecap.period_end)}`
+              )
+              : ''}
+            ${detailReports.length ? `
+              <h6 class="fw-bold small mt-2 mb-0 text-uppercase text-muted">Détail des périodes</h6>
+              ${detailReports.map(report => renderReportCard(
+                report,
+                `Période ${escapePerformanceHtml(report.source_sheet)}`,
+                `${escapePerformanceHtml(report.period_start)} au ${escapePerformanceHtml(report.period_end)}`
+              )).join('')}
+            ` : ''}`
+          : '<div class="alert alert-light small text-muted mb-0">Aucun rapport trouvé pour cette campagne et ce mois.</div>'}
+      </div>
+    `;
   }
 
   async function loadManagerTodayStats() {
@@ -2709,11 +3246,15 @@
   }
 
   // Au lancement de l'application
-  document.addEventListener('DOMContentLoaded', () => loadPopupConfig(false));
+  document.addEventListener('DOMContentLoaded', () => {
+    initializeTheme();
+    loadPopupConfig(false);
+  });
 
   async function uploadMonthlyPerformanceReport() {
     const fileInput = document.getElementById('monthlyPerformanceFileInput');
     const passwordInput = document.getElementById('performanceUploadPassword');
+    const campaign = document.getElementById('performanceUploadCampaign').value;
     const feedbackId = 'monthlyPerformanceUploadFeedback';
     const file = fileInput.files[0];
     const password = passwordInput.value;
@@ -2724,6 +3265,10 @@
     }
     if (!file.name.toLowerCase().endsWith('.xlsx')) {
       showFeedback('Seuls les classeurs .xlsx sont acceptés.', true, feedbackId);
+      return;
+    }
+    if (!campaign) {
+      showFeedback('Sélectionnez la campagne à laquelle rattacher ce classeur.', true, feedbackId);
       return;
     }
     if (file.size > 3 * 1024 * 1024) {
@@ -2751,12 +3296,12 @@
       const response = await fetch('/api/import-performance-report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, fileBase64: btoa(binary) })
+        body: JSON.stringify({ password, campaign, fileName: file.name, fileBase64: btoa(binary) })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Le dépôt du classeur a échoué.');
 
-      showFeedback(`Classeur synchronisé : ${result.imported} lignes importées.`, false, feedbackId);
+      showFeedback(`Campagne ${campaign} : ${result.imported} lignes importées.`, false, feedbackId);
       fileInput.value = '';
       passwordInput.value = '';
       if (document.getElementById('agentName').value) await loadAgentTodayStats();

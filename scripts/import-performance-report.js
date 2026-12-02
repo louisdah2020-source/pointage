@@ -6,6 +6,8 @@ const ExcelJS = require('exceljs');
 const REPORT_TABLE = 'monthly_performance_reports';
 const DEFAULT_BUCKET = 'performance-reports';
 const DEFAULT_OBJECT = 'reporting-mensuel.xlsx';
+const DEFAULT_CAMPAIGN = 'UNADEV';
+const CAMPAIGNS = ['UNADEV', 'APF'];
 const PAGE_SIZE = 100;
 
 function normalizeAgentName(value) {
@@ -40,7 +42,11 @@ function getExcelCellValue(cell) {
   return value;
 }
 
-async function parsePerformanceWorkbook(buffer, sourceFile) {
+async function parsePerformanceWorkbook(buffer, sourceFile, campaign = DEFAULT_CAMPAIGN) {
+  if (!CAMPAIGNS.includes(campaign)) {
+    throw new Error('Campagne invalide.');
+  }
+
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
   const sheetNames = workbook.worksheets.map(sheet => sheet.name).filter(name =>
@@ -94,6 +100,7 @@ async function parsePerformanceWorkbook(buffer, sourceFile) {
 
       if (Object.keys(metrics).length === 0) continue;
       records.push({
+        campaign,
         agent_name: agentName,
         agent_key: normalizeAgentName(agentName),
         source_sheet: sheetName,
@@ -136,7 +143,7 @@ async function fetchPrivateWorkbook(supabaseUrl, serviceKey, bucket, objectPath)
 
 async function upsertReports(supabaseUrl, serviceKey, records) {
   const url = new URL(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${REPORT_TABLE}`);
-  url.searchParams.set('on_conflict', 'agent_key,source_sheet,period_start,period_end');
+  url.searchParams.set('on_conflict', 'campaign,agent_key,source_sheet,period_start,period_end');
 
   for (let offset = 0; offset < records.length; offset += PAGE_SIZE) {
     const batch = records.slice(offset, offset + PAGE_SIZE).map(record => ({
@@ -166,10 +173,11 @@ async function main() {
   const serviceKey = getRequiredEnvironment('SUPABASE_SERVICE_ROLE_KEY');
   const bucket = process.env.PERFORMANCE_REPORTS_BUCKET || DEFAULT_BUCKET;
   const objectPath = process.env.PERFORMANCE_REPORTS_OBJECT || DEFAULT_OBJECT;
+  const campaign = process.env.PERFORMANCE_REPORTS_CAMPAIGN || DEFAULT_CAMPAIGN;
   const sourceFile = path.posix.basename(objectPath);
 
   const buffer = await fetchPrivateWorkbook(supabaseUrl, serviceKey, bucket, objectPath);
-  const records = await parsePerformanceWorkbook(buffer, sourceFile);
+  const records = await parsePerformanceWorkbook(buffer, sourceFile, campaign);
   await upsertReports(supabaseUrl, serviceKey, records);
   console.log(`Reporting synchronisé : ${records.length} lignes depuis ${bucket}/${objectPath}.`);
 }

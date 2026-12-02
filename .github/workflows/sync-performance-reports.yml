@@ -1,9 +1,6 @@
 name: Synchroniser les rapports de performance
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -35,3 +32,4 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           PERFORMANCE_REPORTS_BUCKET: performance-reports
           PERFORMANCE_REPORTS_OBJECT: reporting-mensuel.xlsx
+          PERFORMANCE_REPORTS_CAMPAIGN: UNADEV
