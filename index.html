@@ -251,7 +251,7 @@
       color: var(--muted-color) !important;
     }
     .logo-img {
-      max-width: 86px;
+      max-width: 104px;
     }
     .btn {
       border-radius: 12px;
@@ -310,6 +310,27 @@
       border: 1px solid var(--border-color);
       border-radius: 22px;
       box-shadow: 0 24px 70px var(--shadow-color);
+    }
+    #infoModal .modal-dialog {
+      max-width: 860px;
+    }
+    #infoModal .modal-content {
+      max-height: calc(100vh - 2rem);
+    }
+    #infoModal .modal-body {
+      overflow-y: auto;
+      padding: clamp(1.25rem, 3vw, 2.25rem) !important;
+      font-size: clamp(1rem, 1.2vw, 1.15rem);
+      line-height: 1.7;
+    }
+    #infoModal .modal-header,
+    #infoModal .modal-footer {
+      padding: 1.25rem 1.75rem;
+    }
+    #infoModalBody img {
+      max-height: min(68vh, 600px) !important;
+      object-fit: contain !important;
+      background: var(--surface-muted);
     }
     .modal-body,
     .modal-footer {
@@ -519,6 +540,17 @@
       .card {
         padding: 1.25rem !important;
         border-radius: 20px;
+      }
+      #infoModal .modal-dialog {
+        max-width: calc(100% - 1rem);
+        margin: 0.5rem auto;
+      }
+      #infoModal .modal-header,
+      #infoModal .modal-footer {
+        padding: 1rem 1.25rem;
+      }
+      #infoModalBody img {
+        max-height: 55vh !important;
       }
       #liveClock {
         font-size: clamp(2.8rem, 12vw, 4rem);
