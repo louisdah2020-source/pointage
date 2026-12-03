@@ -160,7 +160,9 @@ async function parsePerformanceWorkbook(buffer, sourceFile, campaign = DEFAULT_C
     for (let rowIndex = 4; rowIndex <= sheet.rowCount; rowIndex++) {
       const row = sheet.getRow(rowIndex);
       const agentName = String(getExcelCellValue(row.getCell(1)) || '').trim();
-      if (!agentName || agentName.toUpperCase() === 'TOTAL') continue;
+      if (!agentName ||
+          agentName.toUpperCase() === 'TOTAL' ||
+          agentName.toLowerCase() === 'aucune donnée pour cette période') continue;
 
       const metrics = {};
       for (let columnIndex = 2; columnIndex <= headers.length; columnIndex++) {
@@ -170,7 +172,8 @@ async function parsePerformanceWorkbook(buffer, sourceFile, campaign = DEFAULT_C
 
         const numericValue = typeof value === 'number' ? value : Number(String(value).replace(',', '.'));
         if (!Number.isFinite(numericValue)) {
-          throw new Error(`Valeur non numérique dans « ${sheetName} », ligne ${rowIndex + 1}, indicateur « ${label} ».`);
+          const cell = row.getCell(columnIndex);
+          throw new Error(`Valeur non numérique dans « ${sheetName} », cellule ${cell.address}, indicateur « ${label} » (valeur reçue : « ${value} »).`);
         }
         metrics[label] = numericValue;
       }
