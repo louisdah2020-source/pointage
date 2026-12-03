@@ -371,6 +371,44 @@
     .christmas-music-toggle {
       left: max(18px, calc((100vw - 1200px) / 2));
     }
+    .christmas-youtube-panel {
+      position: fixed;
+      z-index: 1065;
+      right: 16px;
+      bottom: 16px;
+      width: min(380px, calc(100vw - 32px));
+      padding: 0.75rem;
+      color: var(--text-color);
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 12px 36px var(--shadow-color);
+      backdrop-filter: blur(12px);
+    }
+    .christmas-youtube-panel[hidden] {
+      display: none !important;
+    }
+    .christmas-youtube-panel__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .christmas-youtube-panel iframe {
+      display: block;
+      width: 100%;
+      height: 210px;
+      border: 0;
+      border-radius: 10px;
+    }
+    .christmas-youtube-panel__note {
+      margin: 0.5rem 0 0;
+      font-size: 0.75rem;
+      color: var(--muted-color);
+    }
     .theme-toggle i,
     .christmas-music-toggle i {
       color: var(--primary-color);
@@ -574,6 +612,12 @@
       }
       .theme-toggle { right: 12px; }
       .christmas-music-toggle { left: 12px; }
+      .christmas-youtube-panel {
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        width: auto;
+      }
       .christmas-garland {
         height: 48px;
       }
@@ -607,7 +651,7 @@
     }
     @media print {
       body * { visibility: hidden !important; }
-      .christmas-garland, .snowfall, .snow-orb, .theme-toggle, .christmas-music-toggle { display: none !important; }
+      .christmas-garland, .snowfall, .snow-orb, .theme-toggle, .christmas-music-toggle, .christmas-youtube-panel { display: none !important; }
       #payslipModal, #payslipModal * { visibility: visible !important; }
       #payslipModal { position: fixed; left: 0; top: 0; width: 100%; margin: 0; padding: 0; display: block !important; opacity: 1 !important; }
       .modal-dialog { max-width: 100% !important; margin: 0 !important; }
@@ -646,11 +690,30 @@
   <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
   <span>Mode sombre</span>
 </button>
-<button id="christmasMusicToggle" class="christmas-music-toggle" type="button" onclick="toggleChristmasMusic()" aria-label="Activer la musique de Noël" aria-pressed="false">
-  <i class="bi bi-music-note-beamed" aria-hidden="true"></i>
-  <span>Musique de Noël</span>
+<button id="christmasMusicToggle" class="christmas-music-toggle" type="button" onclick="toggleChristmasMusicPlayer()" aria-label="Masquer le lecteur YouTube" aria-expanded="true" aria-controls="christmasYoutubePanel">
+  <i class="bi bi-youtube" aria-hidden="true"></i>
+  <span>YouTube Noël</span>
 </button>
 <span id="christmasMusicStatus" class="visually-hidden" role="status" aria-live="polite"></span>
+<section id="christmasYoutubePanel" class="christmas-youtube-panel" aria-label="Musique de Noël">
+  <div class="christmas-youtube-panel__header">
+    <span>We Wish You a Merry Christmas</span>
+    <button class="btn btn-sm btn-outline-secondary" type="button" onclick="toggleChristmasMusicPlayer()" aria-label="Fermer le lecteur YouTube">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </div>
+  <iframe
+    id="christmasYoutubeFrame"
+    src="about:blank"
+    title="We Wish You a Merry Christmas (YouTube)"
+    allow="autoplay; encrypted-media; picture-in-picture"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allowfullscreen></iframe>
+  <p id="christmasYoutubeNote" class="christmas-youtube-panel__note">
+    Si la lecture automatique est bloquée, appuyez sur ▶ ou
+    <a href="https://www.youtube.com/watch?v=g-OF7KGyDis" target="_blank" rel="noopener noreferrer">ouvrez la vidéo sur YouTube</a>.
+  </p>
+</section>
 
 <div class="container app-container">
   <div class="d-flex justify-content-between align-items-center mb-5">
@@ -1405,155 +1468,51 @@
     applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   }
 
-  const christmasMelody = [
-    523.25, 659.25, 783.99, null,
-    659.25, 783.99, 880, null,
-    698.46, 880, 1046.5, 880,
-    783.99, 659.25, 523.25, null
-  ];
-  let christmasAudioContext = null;
-  let christmasMusicGain = null;
-  let christmasMusicTimer = null;
-  let christmasMusicNoteIndex = 0;
-  let christmasMusicEnabled = false;
-  let christmasMusicStarting = false;
-  let christmasMusicAutoplayPending = false;
+  const christmasYoutubeEmbedUrl = 'https://www.youtube-nocookie.com/embed/g-OF7KGyDis?autoplay=1&controls=1&loop=1&playlist=g-OF7KGyDis&playsinline=1';
 
-  function updateChristmasMusicButton() {
-    const button = document.getElementById('christmasMusicToggle');
-    if (!button) return;
-    button.querySelector('i').className = christmasMusicEnabled
-      ? 'bi bi-volume-up-fill'
-      : 'bi bi-music-note-beamed';
-    button.querySelector('span').textContent = christmasMusicEnabled
-      ? 'Musique activée'
-      : 'Musique de Noël';
-    button.setAttribute('aria-label', christmasMusicEnabled
-      ? 'Désactiver la musique de Noël'
-      : 'Activer la musique de Noël');
-    button.setAttribute('aria-pressed', String(christmasMusicEnabled));
-  }
-
-  function playChristmasMusicStep() {
-    if (!christmasMusicEnabled || !christmasAudioContext || !christmasMusicGain) return;
-
-    const frequency = christmasMelody[christmasMusicNoteIndex];
-    if (frequency) {
-      const startTime = christmasAudioContext.currentTime;
-      const oscillator = christmasAudioContext.createOscillator();
-      const noteGain = christmasAudioContext.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(frequency, startTime);
-      noteGain.gain.setValueAtTime(0.0001, startTime);
-      noteGain.gain.exponentialRampToValueAtTime(0.3, startTime + 0.025);
-      noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.38);
-      oscillator.connect(noteGain);
-      noteGain.connect(christmasMusicGain);
-      oscillator.start(startTime);
-      oscillator.stop(startTime + 0.4);
-    }
-
-    christmasMusicNoteIndex = (christmasMusicNoteIndex + 1) % christmasMelody.length;
-    christmasMusicTimer = window.setTimeout(playChristmasMusicStep, 450);
-  }
-
-  function clearChristmasMusicAutoplayFallback() {
-    document.removeEventListener('pointerdown', startChristmasMusicAfterInteraction);
-    document.removeEventListener('keydown', startChristmasMusicAfterInteraction);
-  }
-
-  function startChristmasMusicAfterInteraction() {
-    if (!christmasMusicAutoplayPending) return;
-    if (christmasMusicStarting) {
-      if (christmasAudioContext) {
-        christmasAudioContext.resume().catch(error => {
-          console.error('Impossible de reprendre le contexte audio :', error);
-        });
-      }
-      return;
-    }
-    christmasMusicAutoplayPending = false;
-    clearChristmasMusicAutoplayFallback();
-    startChristmasMusic();
-  }
-
-  async function startChristmasMusic(autoplayAttempt = false) {
+  function toggleChristmasMusicPlayer() {
+    const panel = document.getElementById('christmasYoutubePanel');
+    const frame = document.getElementById('christmasYoutubeFrame');
     const button = document.getElementById('christmasMusicToggle');
     const status = document.getElementById('christmasMusicStatus');
-    if (christmasMusicStarting || christmasMusicEnabled) return;
-    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextConstructor) {
-      status.textContent = 'La musique de Noël n’est pas prise en charge par ce navigateur.';
+    const note = document.getElementById('christmasYoutubeNote');
+    const isOpening = panel.hidden;
+    if (isOpening && window.location.protocol === 'file:') {
+      button.querySelector('span').textContent = 'YouTube Noël';
+      button.setAttribute('aria-label', 'Masquer le lecteur YouTube');
+      button.setAttribute('aria-expanded', 'true');
+      panel.hidden = false;
+      status.textContent = 'Ouvrez le site avec une adresse HTTP ou HTTPS pour lire cette vidéo YouTube.';
+      note.textContent = 'YouTube ne lit pas les vidéos intégrées depuis une page ouverte comme fichier local. Ouvrez le site en ligne.';
+      return;
+    }
+    panel.hidden = !isOpening;
+
+    if (isOpening) {
+      frame.src = christmasYoutubeEmbedUrl;
+      button.querySelector('i').className = 'bi bi-youtube';
+      button.querySelector('span').textContent = 'YouTube Noël';
+      button.setAttribute('aria-label', 'Masquer le lecteur YouTube');
+      button.setAttribute('aria-expanded', 'true');
+      status.textContent = 'Lecteur YouTube de Noël ouvert.';
       return;
     }
 
-    christmasMusicStarting = true;
-    button.disabled = true;
-    try {
-      if (!christmasAudioContext) {
-        christmasAudioContext = new AudioContextConstructor();
-        christmasMusicGain = christmasAudioContext.createGain();
-        christmasMusicGain.gain.value = 0;
-        christmasMusicGain.connect(christmasAudioContext.destination);
-      }
-      const resumePromise = christmasAudioContext.resume();
-      if (autoplayAttempt) {
-        await Promise.race([
-          resumePromise.then(() => true),
-          new Promise(resolve => window.setTimeout(() => resolve(false), 700))
-        ]);
-        if (christmasAudioContext.state !== 'running') {
-          status.textContent = 'La lecture automatique est bloquée. Cliquez ou appuyez une fois sur la page pour démarrer la musique.';
-          return;
-        }
-      } else {
-        await resumePromise;
-      }
-      christmasMusicEnabled = true;
-      christmasMusicAutoplayPending = false;
-      clearChristmasMusicAutoplayFallback();
-      const now = christmasAudioContext.currentTime;
-      christmasMusicGain.gain.cancelScheduledValues(now);
-      christmasMusicGain.gain.setTargetAtTime(0.12, now, 0.08);
-      updateChristmasMusicButton();
-      status.textContent = 'Musique de Noël activée.';
-      playChristmasMusicStep();
-    } catch (error) {
-      console.error('Impossible de démarrer la musique de Noël :', error);
-      status.textContent = autoplayAttempt
-        ? 'La lecture automatique est bloquée. Cliquez ou appuyez une fois sur la page pour démarrer la musique.'
-        : 'Impossible de démarrer la musique. Vérifiez les réglages audio de votre navigateur.';
-    } finally {
-      christmasMusicStarting = false;
-      button.disabled = false;
-    }
+    frame.src = 'about:blank';
+    button.querySelector('i').className = 'bi bi-music-note-beamed';
+    button.querySelector('span').textContent = 'Écouter Noël';
+    button.setAttribute('aria-label', 'Afficher le lecteur YouTube');
+    button.setAttribute('aria-expanded', 'false');
+    status.textContent = 'Lecteur YouTube de Noël fermé.';
   }
 
-  async function toggleChristmasMusic() {
-    if (christmasMusicStarting) return;
-
-    if (christmasMusicEnabled) {
-      christmasMusicEnabled = false;
-      window.clearTimeout(christmasMusicTimer);
-      christmasMusicNoteIndex = 0;
-      const now = christmasAudioContext.currentTime;
-      christmasMusicGain.gain.cancelScheduledValues(now);
-      christmasMusicGain.gain.setTargetAtTime(0, now, 0.04);
-      updateChristmasMusicButton();
-      document.getElementById('christmasMusicStatus').textContent = 'Musique de Noël désactivée.';
+  function initializeChristmasMusicPlayer() {
+    if (window.location.protocol === 'file:') {
+      document.getElementById('christmasYoutubeNote').textContent =
+        'YouTube ne lit pas les vidéos intégrées depuis une page ouverte comme fichier local. Ouvrez le site en ligne.';
       return;
     }
-
-    await startChristmasMusic();
-  }
-
-  function initializeChristmasMusic() {
-    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextConstructor) return;
-    christmasMusicAutoplayPending = true;
-    document.addEventListener('pointerdown', startChristmasMusicAfterInteraction);
-    document.addEventListener('keydown', startChristmasMusicAfterInteraction);
-    startChristmasMusic(true);
+    document.getElementById('christmasYoutubeFrame').src = christmasYoutubeEmbedUrl;
   }
 
   function burstChristmasParticles(button) {
@@ -3809,7 +3768,7 @@
   // Au lancement de l'application
   document.addEventListener('DOMContentLoaded', () => {
     initializeTheme();
-    initializeChristmasMusic();
+    initializeChristmasMusicPlayer();
     loadPopupConfig(false);
   });
 
