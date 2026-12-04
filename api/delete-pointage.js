@@ -20,13 +20,19 @@ module.exports = async function handler(request, response) {
     return response.status(400).json({ error: 'Identifiant invalide.' });
   }
   const { id } = request.body;
-  if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+  const identifier = typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+    ? String(id)
+    : id;
+  const isUuid = typeof identifier === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
+  const isNumericId = typeof identifier === 'string' && /^[1-9]\d{0,18}$/.test(identifier);
+  if (!isUuid && !isNumericId) {
     return response.status(400).json({ error: 'Identifiant invalide.' });
   }
 
   try {
     const url = new URL('/rest/v1/pointages', supabaseUrl);
-    url.searchParams.set('id', `eq.${id}`);
+    url.searchParams.set('id', `eq.${identifier}`);
     const supabaseResponse = await fetch(url, {
       method: 'DELETE',
       headers: {

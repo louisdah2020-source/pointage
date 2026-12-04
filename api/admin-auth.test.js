@@ -114,9 +114,12 @@ test('session tokens reject tampering and expiration', () => {
 test('pointage deletion requires an admin session and then deletes the requested row', async () => {
   setAdminEnvironment();
   const originalFetch = global.fetch;
+  const requestedIds = [];
   global.fetch = async (url, options) => {
-    assert.match(String(url), /\/rest\/v1\/pointages\?id=eq\./);
+    const requestUrl = new URL(String(url));
+    assert.equal(requestUrl.pathname, '/rest/v1/pointages');
     assert.equal(options.method, 'DELETE');
+    requestedIds.push(requestUrl.searchParams.get('id'));
     return { ok: true, status: 200, json: async () => [{ id: '123e4567-e89b-12d3-a456-426614174000' }] };
   };
 
@@ -141,6 +144,33 @@ test('pointage deletion requires an admin session and then deletes the requested
     }, response);
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.body, { success: true });
+
+    const numericResponse = createResponse();
+    await deletePointage({
+      method: 'POST',
+      headers: {
+        ...REQUEST_HEADERS,
+        cookie: `${COOKIE_NAME}=${token}`
+      },
+      body: { id: '123' }
+    }, numericResponse);
+    assert.equal(numericResponse.statusCode, 200);
+    assert.deepEqual(requestedIds, [
+      'eq.123e4567-e89b-12d3-a456-426614174000',
+      'eq.123'
+    ]);
+
+    const invalidIdResponse = createResponse();
+    await deletePointage({
+      method: 'POST',
+      headers: {
+        ...REQUEST_HEADERS,
+        cookie: `${COOKIE_NAME}=${token}`
+      },
+      body: { id: '123&name=eq.other' }
+    }, invalidIdResponse);
+    assert.equal(invalidIdResponse.statusCode, 400);
+    assert.equal(requestedIds.length, 2);
   } finally {
     global.fetch = originalFetch;
   }
