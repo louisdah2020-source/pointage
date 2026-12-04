@@ -90,6 +90,19 @@ test('admin login rejects an incorrect password and a cross-origin request', asy
   assert.equal(crossSchemeResponse.statusCode, 403);
 });
 
+test('admin login accepts the existing eight-character password format', async () => {
+  process.env.ADMIN_PASSWORD = 'ADMIN123';
+  process.env.ADMIN_AUTH_SECRET = ADMIN_AUTH_SECRET;
+
+  const response = createResponse();
+  await login({
+    method: 'POST',
+    headers: REQUEST_HEADERS,
+    body: { password: 'ADMIN123' }
+  }, response);
+  assert.equal(response.statusCode, 200);
+});
+
 test('session tokens reject tampering and expiration', () => {
   const now = Date.now();
   const token = createSessionToken(ADMIN_AUTH_SECRET, now);
