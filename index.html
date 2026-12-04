@@ -1430,6 +1430,7 @@
   let userIsAdmin = false;
   let attendanceSummarySending = false;
   let userIsManager = false;
+  let pointageEnCours = false;
   let currentPayslipData = null; // Stockage pour l'export PDF individuel
   const MANAGER_PWD = "MANAGER123";
   let currentPointage = null; // État global pour synchroniser l'UI avec la base de données
@@ -2013,6 +2014,25 @@
   }
 
   async function effectuerPointage(type) {
+    if (pointageEnCours) return;
+    pointageEnCours = true;
+
+    const containerId = userIsManager ? 'managerBtnContainer' : 'btnContainer';
+    const buttons = Array.from(document.querySelectorAll(`#${containerId} .btn-pointage`));
+    const previousDisabledStates = buttons.map(button => button.disabled);
+    buttons.forEach(button => { button.disabled = true; });
+
+    try {
+      await enregistrerPointage(type);
+    } finally {
+      buttons.forEach((button, index) => {
+        button.disabled = previousDisabledStates[index];
+      });
+      pointageEnCours = false;
+    }
+  }
+
+  async function enregistrerPointage(type) {
     const name = userIsManager ? document.getElementById('managerName').value : document.getElementById('agentName').value;
     if (!name) return alert("Veuillez sélectionner un profil.");
     
@@ -2071,7 +2091,10 @@
       
       entry = { date: dateKey, iso_date: toLocalISODate(now), name, arrivee: timeStr, pause: '', retour: '', depart: '', status, total: 0, device_id: deviceFingerprint, ip_address: ipAddr };
       const { error } = await _supabase.from('pointages').insert([entry]);
-      if (error) return alert("Erreur Supabase lors de l'enregistrement : " + error.message);
+      if (error) {
+        if (error.code === '23505') return alert("Ce pointage a déjà été enregistré.");
+        return alert("Erreur Supabase lors de l'enregistrement : " + error.message);
+      }
       
       if (status !== "PRESENT") envoyerAlerteEmail(name, timeStr, status);
     } else {
