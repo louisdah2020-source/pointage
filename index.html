@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -2581,32 +2580,39 @@
     setTimeout(() => f.classList.add('hidden'), 5000);
   }
 
-  // Configuration EmailJS
-  (function() {
-      emailjs.init("GV9L4JShbtuvahwC1"); // Vous devrez créer un compte gratuit sur emailjs.com
-  })();
+  async function envoyerCourriel(payload) {
+    if (!['http:', 'https:'].includes(window.location.protocol)) {
+      throw new Error('Ouvrez le site depuis son adresse web HTTPS; les courriels ne peuvent pas partir depuis un fichier local.');
+    }
+
+    const response = await fetch('/api/send-mail', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || `Erreur du service de courriel (${response.status}).`);
+    }
+    return result;
+  }
 
   function envoyerAlerteEmail(name, time, statusType, motif = "") {
     const payload = {
       name: name,
       time: time,
       statusType: statusType,
-      motif: motif,
-      recipients: ["informaticien@mediayab.com", "rh@mediayab.com", "b.nguessan@mediayab.com"]
+      motif: motif
     };
 
-    fetch('send_mail.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-    .then(response => response.json())
-    .then(data => {
-      if (data.success) console.log("Email envoyé via PHP");
-      else console.error("Erreur PHP Mailer:", data.message);
-    })
-    .catch(err => {
-      console.error("Erreur réseau mail:", err);
+    envoyerCourriel(payload)
+      .then(() => console.info('Courriel d’alerte envoyé.'))
+      .catch(error => {
+        console.error('Erreur réseau mail :', error);
+        const feedbackId = userIsManager ? 'managerFeedback' : 'feedback';
+        if (document.getElementById(feedbackId)) {
+          showFeedback(`Courriel non envoyé : ${error.message}`, true, feedbackId);
+        }
       });
   }
 
@@ -3261,19 +3267,12 @@
     });
 
     try {
-      const response = await fetch('send_mail.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          isAttendanceCheck: true,
-          date: today,
-          items,
-          recipients: ["informaticien@mediayab.com", "rh@mediayab.com", "b.nguessan@mediayab.com"]
-        })
+      await envoyerCourriel({
+        isAttendanceCheck: true,
+        date: today,
+        items
       });
 
-      const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.message || `Erreur serveur (${response.status})`);
       return true;
     } catch (error) {
       console.error("Erreur lors de l'envoi du bilan de 11 h:", error);
@@ -3302,23 +3301,11 @@
         total: l.total || '0',
         status: l.status
       })),
-      recipients: ["informaticien@mediayab.com", "rh@mediayab.com", "b.nguessan@mediayab.com"]
     };
 
     try {
-      const response = await fetch('send_mail.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Erreur Serveur (${response.status}): ${errorText.substring(0, 100)}`);
-      }
-
-      const result = await response.json();
-      if (!silent) alert(result.success ? "Récapitulatif envoyé avec succès !" : "Erreur Mail : " + result.message);
+      await envoyerCourriel(payload);
+      if (!silent) alert("Récapitulatif envoyé avec succès !");
     } catch (e) {
       console.error("Détails erreur envoi mail:", e);
       if (!silent) alert("Impossible d'envoyer le récapitulatif : " + e.message);

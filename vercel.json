@@ -5,6 +5,10 @@
       "schedule": "0 11 * * 1-6"
     },
     {
+      "path": "/api/cron-attendance?type=performance",
+      "schedule": "5 11 * * 1-6"
+    },
+    {
       "path": "/api/cron-attendance?type=summary",
       "schedule": "45 19 * * 1-6"
     }
