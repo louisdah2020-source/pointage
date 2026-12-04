@@ -1431,7 +1431,6 @@
   let attendanceSummarySending = false;
   let userIsManager = false;
   let currentPayslipData = null; // Stockage pour l'export PDF individuel
-  const ADMIN_PWD = "ADMIN123";
   const MANAGER_PWD = "MANAGER123";
   let currentPointage = null; // État global pour synchroniser l'UI avec la base de données
   let lastNotificationMinute = -1;
@@ -2632,21 +2631,38 @@
     return total > 0 ? total.toFixed(2) : 0;
   }
 
-  function toggleView() {
+  async function toggleView() {
     if (!userIsAdmin) {
-      const p = prompt("Mot de passe administrateur :");
-      if (p && p.toUpperCase() === ADMIN_PWD) {
+      const password = prompt("Mot de passe administrateur :");
+      if (!password) return;
+
+      try {
+        const response = await fetch('/api/admin-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Connexion administrateur refusée.');
+
         userIsAdmin = true;
         document.getElementById('adminView').classList.remove('hidden');
         document.getElementById('agentView').classList.add('hidden');
         document.getElementById('authBtn').innerText = "Quitter Admin";
         refreshAgentLists();
         loadAdminData();
-      } else if (p !== null) {
-        alert("Mot de passe incorrect.");
+      } catch (error) {
+        alert(error.message);
       }
     } else {
-      location.reload();
+      try {
+        const response = await fetch('/api/admin-logout', { method: 'POST' });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Déconnexion administrateur refusée.');
+        location.reload();
+      } catch (error) {
+        alert(error.message);
+      }
     }
   }
 
@@ -3195,14 +3211,12 @@
 
   async function supprimerPointage(id) {
     if (!confirm("Supprimer définitivement ce pointage ? Cette action est destinée à retirer un doublon.")) return;
-    const adminPassword = prompt("Code de suppression administrateur :");
-    if (!adminPassword) return;
 
     try {
       const response = await fetch('/api/delete-pointage', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, password: adminPassword })
+        body: JSON.stringify({ id })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Suppression refusée.');
