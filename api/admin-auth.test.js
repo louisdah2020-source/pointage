@@ -7,8 +7,8 @@ const logout = require('./admin-logout');
 const deletePointage = require('./delete-pointage');
 const { COOKIE_NAME, createSessionToken, isAdminRequest, verifySessionToken } = require('../lib/admin-auth');
 
-const ADMIN_PASSWORD = 'a-strong-administrator-password';
 const ADMIN_AUTH_SECRET = 'test-session-signing-secret-that-is-long-enough';
+const ADMIN_EMAIL = 'admin@example.com';
 const REQUEST_HEADERS = {
   origin: 'https://pointage.example.com',
   host: 'pointage.example.com',
@@ -35,72 +35,111 @@ function createResponse() {
 }
 
 function setAdminEnvironment() {
-  process.env.ADMIN_PASSWORD = ADMIN_PASSWORD;
   process.env.ADMIN_AUTH_SECRET = ADMIN_AUTH_SECRET;
   process.env.SUPABASE_URL = 'https://example.supabase.co';
+  process.env.SUPABASE_ANON_KEY = 'test-anon-key';
+  process.env.ADMIN_EMAILS = ADMIN_EMAIL;
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
 }
 
-test('admin login issues a secure session cookie and logout clears it', async () => {
+function mockGoogleUser(email = ADMIN_EMAIL, provider = 'google') {
+  return async (url, options) => {
+    assert.match(String(url), /\/auth\/v1\/user$/);
+    assert.equal(options.headers.apikey, process.env.SUPABASE_ANON_KEY);
+    assert.match(options.headers.Authorization, /^Bearer google-access-token$/);
+    return {
+      ok: true,
+      json: async () => ({
+        email,
+        app_metadata: { provider },
+        identities: [{ provider }]
+      })
+    };
+  };
+}
+
+test('Google admin login issues a secure session cookie and logout clears it', async () => {
   setAdminEnvironment();
-  const loginResponse = createResponse();
-  await login({
-    method: 'POST',
-    headers: REQUEST_HEADERS,
-    body: { password: ADMIN_PASSWORD }
-  }, loginResponse);
+  const originalFetch = global.fetch;
+  global.fetch = mockGoogleUser();
 
-  assert.equal(loginResponse.statusCode, 200);
-  assert.match(loginResponse.headers['Set-Cookie'], /HttpOnly; SameSite=Strict; Path=\/; Max-Age=28800; Secure/);
-  const token = loginResponse.headers['Set-Cookie'].match(new RegExp(`${COOKIE_NAME}=([^;]+)`))[1];
-  assert.equal(isAdminRequest({
-    headers: { cookie: `${COOKIE_NAME}=${token}` }
-  }), true);
+  try {
+    const loginResponse = createResponse();
+    await login({
+      method: 'POST',
+      headers: REQUEST_HEADERS,
+      body: { access_token: 'google-access-token' }
+    }, loginResponse);
 
-  const logoutResponse = createResponse();
-  await logout({ method: 'POST', headers: REQUEST_HEADERS }, logoutResponse);
-  assert.equal(logoutResponse.statusCode, 200);
-  assert.match(logoutResponse.headers['Set-Cookie'], /Max-Age=0; Secure/);
+    assert.equal(loginResponse.statusCode, 200);
+    assert.match(loginResponse.headers['Set-Cookie'], /HttpOnly; SameSite=Strict; Path=\/; Max-Age=28800; Secure/);
+    const token = loginResponse.headers['Set-Cookie'].match(new RegExp(`${COOKIE_NAME}=([^;]+)`))[1];
+    assert.equal(isAdminRequest({
+      headers: { cookie: `${COOKIE_NAME}=${token}` }
+    }), true);
+
+    const logoutResponse = createResponse();
+    await logout({ method: 'POST', headers: REQUEST_HEADERS }, logoutResponse);
+    assert.equal(logoutResponse.statusCode, 200);
+    assert.match(logoutResponse.headers['Set-Cookie'], /Max-Age=0; Secure/);
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
 
-test('admin login rejects an incorrect password and a cross-origin request', async () => {
+test('Google admin login rejects unapproved accounts and non-Google providers', async () => {
   setAdminEnvironment();
-  const invalidPasswordResponse = createResponse();
-  await login({
-    method: 'POST',
-    headers: REQUEST_HEADERS,
-    body: { password: 'wrong-password' }
-  }, invalidPasswordResponse);
-  assert.equal(invalidPasswordResponse.statusCode, 401);
+  const originalFetch = global.fetch;
 
-  const crossOriginResponse = createResponse();
-  await login({
-    method: 'POST',
-    headers: { ...REQUEST_HEADERS, origin: 'https://attacker.example' },
-    body: { password: ADMIN_PASSWORD }
-  }, crossOriginResponse);
-  assert.equal(crossOriginResponse.statusCode, 403);
+  try {
+    global.fetch = mockGoogleUser('other@example.com');
+    const unapprovedResponse = createResponse();
+    await login({
+      method: 'POST',
+      headers: REQUEST_HEADERS,
+      body: { access_token: 'google-access-token' }
+    }, unapprovedResponse);
+    assert.equal(unapprovedResponse.statusCode, 403);
 
-  const crossSchemeResponse = createResponse();
-  await login({
-    method: 'POST',
-    headers: { ...REQUEST_HEADERS, origin: 'http://pointage.example.com' },
-    body: { password: ADMIN_PASSWORD }
-  }, crossSchemeResponse);
-  assert.equal(crossSchemeResponse.statusCode, 403);
+    global.fetch = mockGoogleUser(ADMIN_EMAIL, 'github');
+    const nonGoogleResponse = createResponse();
+    await login({
+      method: 'POST',
+      headers: REQUEST_HEADERS,
+      body: { access_token: 'google-access-token' }
+    }, nonGoogleResponse);
+    assert.equal(nonGoogleResponse.statusCode, 403);
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
 
-test('admin login accepts the existing eight-character password format', async () => {
-  process.env.ADMIN_PASSWORD = 'ADMIN123';
-  process.env.ADMIN_AUTH_SECRET = ADMIN_AUTH_SECRET;
+test('Google admin login rejects invalid and cross-origin requests', async () => {
+  setAdminEnvironment();
+  const originalFetch = global.fetch;
+  global.fetch = async () => {
+    throw new Error('fetch must not be called for invalid requests');
+  };
 
-  const response = createResponse();
-  await login({
-    method: 'POST',
-    headers: REQUEST_HEADERS,
-    body: { password: 'ADMIN123' }
-  }, response);
-  assert.equal(response.statusCode, 200);
+  try {
+    const missingTokenResponse = createResponse();
+    await login({
+      method: 'POST',
+      headers: REQUEST_HEADERS,
+      body: {}
+    }, missingTokenResponse);
+    assert.equal(missingTokenResponse.statusCode, 400);
+
+    const crossOriginResponse = createResponse();
+    await login({
+      method: 'POST',
+      headers: { ...REQUEST_HEADERS, origin: 'https://attacker.example' },
+      body: { access_token: 'google-access-token' }
+    }, crossOriginResponse);
+    assert.equal(crossOriginResponse.statusCode, 403);
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
 
 test('session tokens reject tampering and expiration', () => {

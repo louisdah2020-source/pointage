@@ -2631,26 +2631,49 @@
     return total > 0 ? total.toFixed(2) : 0;
   }
 
+  function showAdminView() {
+    userIsAdmin = true;
+    document.getElementById('adminView').classList.remove('hidden');
+    document.getElementById('agentView').classList.add('hidden');
+    document.getElementById('authBtn').innerText = "Quitter Admin";
+    refreshAgentLists();
+    loadAdminData();
+  }
+
+  async function establishAdminSession(session) {
+    const response = await fetch('/api/admin-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ access_token: session.access_token })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      if (response.status === 401 || response.status === 403) {
+        await _supabase.auth.signOut({ scope: 'local' });
+      }
+      throw new Error(result.error || 'Connexion administrateur refusée.');
+    }
+    showAdminView();
+  }
+
   async function toggleView() {
     if (!userIsAdmin) {
-      const password = prompt("Mot de passe administrateur :");
-      if (!password) return;
-
       try {
-        const response = await fetch('/api/admin-login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password })
-        });
-        const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.error || 'Connexion administrateur refusée.');
+        const { data, error } = await _supabase.auth.getSession();
+        if (error) throw error;
+        if (data.session) {
+          await establishAdminSession(data.session);
+          return;
+        }
 
-        userIsAdmin = true;
-        document.getElementById('adminView').classList.remove('hidden');
-        document.getElementById('agentView').classList.add('hidden');
-        document.getElementById('authBtn').innerText = "Quitter Admin";
-        refreshAgentLists();
-        loadAdminData();
+        const { error: signInError } = await _supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: `${window.location.origin}${window.location.pathname}`,
+            queryParams: { prompt: 'select_account' }
+          }
+        });
+        if (signInError) throw signInError;
       } catch (error) {
         alert(error.message);
       }
@@ -2659,6 +2682,8 @@
         const response = await fetch('/api/admin-logout', { method: 'POST' });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || 'Déconnexion administrateur refusée.');
+        const { error } = await _supabase.auth.signOut({ scope: 'local' });
+        if (error) throw error;
         location.reload();
       } catch (error) {
         alert(error.message);
@@ -3883,6 +3908,12 @@
     initializeTheme();
     initializeChristmasMusicPlayer();
     loadPopupConfig(false);
+    _supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (error) throw error;
+        if (data.session) return establishAdminSession(data.session);
+      })
+      .catch(error => alert(error.message));
   });
 
   async function uploadMonthlyPerformanceReport() {
