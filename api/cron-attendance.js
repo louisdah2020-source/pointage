@@ -5,6 +5,7 @@ const RECIPIENTS = [
   'b.nguessan@mediayab.com'
 ];
 const { findLowPromisePerformanceAgents } = require('./promise-performance');
+const { sendEmail } = require('../lib/email');
 
 async function fetchSupabaseRows(table, columns, filters = {}) {
   const supabaseUrl = process.env.SUPABASE_URL;
@@ -34,27 +35,6 @@ async function fetchSupabaseRows(table, columns, filters = {}) {
     if (!Array.isArray(page)) throw new Error(`Réponse Supabase invalide pour ${table}.`);
     rows.push(...page);
     if (page.length < PAGE_SIZE) return rows;
-  }
-}
-
-async function sendMail(payload) {
-  const mailEndpoint = process.env.MAIL_ENDPOINT_URL;
-  const mailToken = process.env.MAIL_ENDPOINT_TOKEN;
-  if (!mailEndpoint || !mailToken || mailToken.length < 32) {
-    throw new Error('MAIL_ENDPOINT_URL et MAIL_ENDPOINT_TOKEN doivent être configurés sur Vercel.');
-  }
-
-  const response = await fetch(mailEndpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${mailToken}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(payload)
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || `Échec du mailer PHP (${response.status}).`);
   }
 }
 
@@ -128,7 +108,7 @@ module.exports = async function handler(request, response) {
       }
     }
 
-    await sendMail(payload);
+    await sendEmail(payload);
     return response.status(200).json({
       success: true,
       type: reportType,

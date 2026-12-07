@@ -30,26 +30,27 @@ Les feuilles hebdomadaires sans dates dans leur en-tête utilisent le numéro IS
 ## Configurer les courriels
 
 La page doit être ouverte depuis le site HTTPS déployé, et non depuis un fichier `index.html`
-local. Le navigateur appelle `/api/send-mail` sur Vercel, qui transmet les demandes au script PHP
-hébergé séparément.
+local. Le navigateur appelle `/api/send-mail` sur Vercel, qui envoie les courriels via l’API HTTPS
+de Resend. Aucun hébergement PHP séparé n’est nécessaire pour l’envoi.
 
 Vercel lance aussi, du lundi au samedi, le contrôle des TX Promesse à 11 h 05 UTC. Un récapitulatif
 est envoyé aux destinataires RH/IT configurés si des agents actifs ont un taux inférieur ou égal à
 2,80. Les taux sous 2,01 sont marqués en rouge; de 2,01 à 2,80, en orange. Aucun courriel TX
 Promesse n’est envoyé s’il n’y a pas d’agent sous le seuil.
 
-Configurer les variables suivantes sur Vercel :
+Configurer sur Vercel, dans l’environnement Production :
 
-- `MAIL_ENDPOINT_URL` : URL HTTPS complète du `send_mail.php` hébergé.
-- `MAIL_ENDPOINT_TOKEN` : secret aléatoire d’au moins 32 caractères.
+- `RESEND_API_KEY` : clé API créée dans le tableau de bord Resend.
+- `MAIL_FROM` : expéditeur appartenant au domaine vérifié dans Resend, par exemple
+  `Pointage <notifications@mediayab.com>`.
 
-Sur l’hébergement PHP, configurer le même `MAIL_ENDPOINT_TOKEN`, ainsi que `SMTP_HOST`,
-`SMTP_USERNAME` et `SMTP_PASSWORD`. `SMTP_PORT` et `SMTP_ENCRYPTION` sont optionnels
-(par défaut `465` et `ssl`; pour TLS, utiliser le port `587`). Installer les dépendances PHP avec
-Composer afin que `vendor/autoload.php` existe sur cet hébergement.
+Avant le premier envoi, ajouter `mediayab.com` comme domaine d’envoi dans Resend, puis publier
+les enregistrements DNS fournis par Resend dans le gestionnaire DNS du domaine. Attendre que le
+domaine soit marqué comme vérifié, créer une clé API et ajouter les deux variables ci-dessus sur
+Vercel. Redéployer le projet après leur ajout.
 
-Si un ancien mot de passe SMTP a déjà été inclus dans le code ou publié, le révoquer et en créer un
-nouveau avant de configurer `SMTP_PASSWORD`.
+Ne jamais publier la clé API dans le dépôt ou le navigateur. Les courriels sont envoyés aux
+destinataires fixes définis côté serveur.
 
 Le workflow **Synchroniser les rapports de performance** reste disponible dans GitHub Actions
 pour réimporter le fichier historique déjà stocké. Après un remplacement manuel dans Storage,

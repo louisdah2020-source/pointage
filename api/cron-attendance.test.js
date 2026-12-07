@@ -23,8 +23,8 @@ function setEnvironment() {
   process.env.CRON_SECRET = 'test-cron-secret';
   process.env.SUPABASE_URL = 'https://supabase.example.com';
   process.env.SUPABASE_ANON_KEY = 'test-anon-key';
-  process.env.MAIL_ENDPOINT_URL = 'https://mail.example.com/send_mail.php';
-  process.env.MAIL_ENDPOINT_TOKEN = 'a-secure-test-token-with-at-least-32-chars';
+  process.env.RESEND_API_KEY = 're_test_api_key';
+  process.env.MAIL_FROM = 'Pointage <notifications@mediayab.com>';
 }
 
 test('scheduled TX Promise report sends low active-agent rates to the configured recipients', async () => {
@@ -79,9 +79,10 @@ test('scheduled TX Promise report sends low active-agent rates to the configured
       };
     }
 
+    assert.equal(url.hostname, 'api.resend.com');
     mailPayload = JSON.parse(options.body);
-    assert.equal(options.headers.Authorization, `Bearer ${process.env.MAIL_ENDPOINT_TOKEN}`);
-    return { ok: true, json: async () => ({ success: true }) };
+    assert.equal(options.headers.Authorization, `Bearer ${process.env.RESEND_API_KEY}`);
+    return { ok: true, status: 200, json: async () => ({ id: 'email_test_id' }) };
   };
 
   try {
@@ -96,9 +97,10 @@ test('scheduled TX Promise report sends low active-agent rates to the configured
     assert.equal(response.statusCode, 200);
     assert.equal(response.body.sent, true);
     assert.equal(response.body.count, 1);
-    assert.equal(mailPayload.isPromisePerformanceAlert, true);
-    assert.deepEqual(mailPayload.items.map(item => [item.name, item.level]), [['Agent Rouge', 'RED']]);
-    assert.equal(mailPayload.recipients.length, 3);
+    assert.equal(mailPayload.to.length, 3);
+    assert.match(mailPayload.subject, /Alerte TX Promesse/);
+    assert.match(mailPayload.html, /Agent Rouge/);
+    assert.match(mailPayload.html, /ROUGE/);
   } finally {
     global.fetch = originalFetch;
   }
@@ -115,7 +117,7 @@ test('does not send a TX Promise email when no active agent is under the limit',
     if (url.pathname.endsWith('/rest/v1/monthly_performance_reports')) {
       return { ok: true, json: async () => [] };
     }
-    throw new Error('Mailer must not be called when there are no alerts');
+    throw new Error('Resend must not be called when there are no alerts');
   };
 
   try {

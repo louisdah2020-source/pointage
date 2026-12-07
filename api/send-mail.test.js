@@ -24,11 +24,11 @@ function createResponse() {
 }
 
 function setMailEnvironment() {
-  process.env.MAIL_ENDPOINT_URL = 'https://mail.example.com/send_mail.php';
-  process.env.MAIL_ENDPOINT_TOKEN = 'a-secure-test-token-with-at-least-32-chars';
+  process.env.RESEND_API_KEY = 're_test_api_key';
+  process.env.MAIL_FROM = 'Pointage <notifications@mediayab.com>';
 }
 
-test('rejects invalid mail payloads before contacting the PHP service', async () => {
+test('rejects invalid mail payloads before contacting Resend', async () => {
   setMailEnvironment();
   const originalFetch = global.fetch;
   global.fetch = async () => {
@@ -48,13 +48,13 @@ test('rejects invalid mail payloads before contacting the PHP service', async ()
   }
 });
 
-test('forwards valid alerts with fixed recipients and server-only authorization', async () => {
+test('sends valid alerts through Resend with fixed recipients and server-only authorization', async () => {
   setMailEnvironment();
   const originalFetch = global.fetch;
   let request;
   global.fetch = async (url, options) => {
     request = { url: String(url), options };
-    return { ok: true, status: 200, json: async () => ({ success: true }) };
+    return { ok: true, status: 200, json: async () => ({ id: 'email_test_id' }) };
   };
 
   try {
@@ -72,15 +72,19 @@ test('forwards valid alerts with fixed recipients and server-only authorization'
 
     const forwarded = JSON.parse(request.options.body);
     assert.equal(response.statusCode, 200);
-    assert.equal(forwarded.recipients.includes('attacker@example.com'), false);
-    assert.equal(forwarded.recipients.length, 3);
-    assert.equal(request.options.headers.Authorization, `Bearer ${process.env.MAIL_ENDPOINT_TOKEN}`);
+    assert.equal(request.url, 'https://api.resend.com/emails');
+    assert.equal(forwarded.to.includes('attacker@example.com'), false);
+    assert.equal(forwarded.to.length, 3);
+    assert.equal(forwarded.from, process.env.MAIL_FROM);
+    assert.equal(request.options.headers.Authorization, `Bearer ${process.env.RESEND_API_KEY}`);
+    assert.match(forwarded.html, /Agent Test/);
+    assert.equal(response.body.id, 'email_test_id');
   } finally {
     global.fetch = originalFetch;
   }
 });
 
-test('rejects cross-origin calls before contacting the PHP service', async () => {
+test('rejects cross-origin calls before contacting Resend', async () => {
   setMailEnvironment();
   const originalFetch = global.fetch;
   global.fetch = async () => {
@@ -97,5 +101,30 @@ test('rejects cross-origin calls before contacting the PHP service', async () =>
     assert.equal(response.statusCode, 403);
   } finally {
     global.fetch = originalFetch;
+  }
+});
+
+test('reports missing Resend configuration without attempting delivery', async () => {
+  delete process.env.RESEND_API_KEY;
+  delete process.env.MAIL_FROM;
+  const originalFetch = global.fetch;
+  const originalConsoleError = console.error;
+  global.fetch = async () => {
+    throw new Error('fetch must not be called without Resend configuration');
+  };
+  console.error = () => {};
+
+  try {
+    const response = createResponse();
+    await handler({
+      method: 'POST',
+      headers: { origin: 'https://pointage.example.com', host: 'pointage.example.com' },
+      body: { name: 'Agent Test', time: '10:10', statusType: 'RETARD' }
+    }, response);
+    assert.equal(response.statusCode, 503);
+    assert.match(response.body.error, /RESEND_API_KEY/);
+  } finally {
+    global.fetch = originalFetch;
+    console.error = originalConsoleError;
   }
 });
