@@ -33,10 +33,15 @@ La page doit être ouverte depuis le site HTTPS déployé, et non depuis un fich
 local. Le navigateur appelle `/api/send-mail` sur Vercel, qui envoie les courriels via l’API HTTPS
 de Resend. Aucun hébergement PHP séparé n’est nécessaire pour l’envoi.
 
-Vercel lance aussi, du lundi au samedi, le contrôle des TX Promesse à 11 h 00 UTC. Un récapitulatif
-est envoyé aux destinataires RH/IT configurés si des agents actifs ont un taux inférieur ou égal à
-2,80. Les taux sous 2,01 sont marqués en rouge; de 2,01 à 2,80, en orange. Aucun courriel TX
-Promesse n’est envoyé s’il n’y a pas d’agent sous le seuil.
+Du lundi au samedi à 11 h 00 UTC (11 h en Côte d’Ivoire), Vercel envoie le bilan des retards et
+absences ainsi que l’alerte TX Promesse. L’alerte TX Promesse est envoyée si des agents actifs ont
+un taux inférieur ou égal à 2,80. Les taux sous 2,01 sont marqués en rouge; de 2,01 à 2,80, en
+orange. Aucun courriel TX Promesse n’est envoyé s’il n’y a pas d’agent sous le seuil.
+
+Dans **Admin > Rapports**, le bouton **Envoyer le bilan et l’alerte statistiques maintenant**
+permet à un administrateur connecté de lancer manuellement ces deux rapports. Le récapitulatif
+détaillé de la journée reste programmé à 19 h 45 UTC, après les départs; les alertes individuelles
+de pointage continuent d’être envoyées immédiatement.
 
 Configurer sur Vercel, dans l’environnement Production :
 
