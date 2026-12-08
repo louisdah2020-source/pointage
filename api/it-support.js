@@ -51,9 +51,9 @@ function validText(value, maxLength) {
 async function loadITDashboard(response, config) {
   const [pointages, deviceStatuses, tickets] = await Promise.all([
     databaseRequest(config, tablePath('pointages', {
-      select: 'id,name,date,iso_date,status,device_id,ip_address,created_at',
+      select: 'id,name,date,iso_date,status,device_id,ip_address',
       device_id: 'not.is.null',
-      order: 'created_at.desc',
+      order: 'id.desc',
       limit: '1000'
     })),
     databaseRequest(config, tablePath('it_devices', {
@@ -109,7 +109,7 @@ async function createTicket(response, config, body) {
     select: 'id',
     name: exactFilter(agentName),
     device_id: `eq.${deviceId}`,
-    order: 'created_at.desc',
+    order: 'id.desc',
     limit: '1'
   }));
 

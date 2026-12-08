@@ -92,9 +92,11 @@ test('IT dashboard requires the IT session and returns the latest pointage per b
     const url = new URL(String(input));
     requests.push(url.pathname);
     if (url.pathname.endsWith('/pointages')) {
+      assert.equal(url.searchParams.get('order'), 'id.desc');
+      assert.equal(url.searchParams.get('select').includes('created_at'), false);
       return serviceResponse([
-        { id: 'latest-id', name: 'Agent A', date: '01/02/2026', iso_date: '2026-02-01', status: 'PRESENT', device_id: DEVICE_ID, ip_address: '203.0.113.1', created_at: '2026-02-01T10:00:00Z' },
-        { id: 'older-id', name: 'Agent A', date: '31/01/2026', iso_date: '2026-01-31', status: 'RETARD', device_id: DEVICE_ID, ip_address: '203.0.113.1', created_at: '2026-01-31T10:00:00Z' }
+        { id: 'latest-id', name: 'Agent A', date: '01/02/2026', iso_date: '2026-02-01', status: 'PRESENT', device_id: DEVICE_ID, ip_address: '203.0.113.1' },
+        { id: 'older-id', name: 'Agent A', date: '31/01/2026', iso_date: '2026-01-31', status: 'RETARD', device_id: DEVICE_ID, ip_address: '203.0.113.1' }
       ]);
     }
     if (url.pathname.endsWith('/it_devices')) {
@@ -136,7 +138,10 @@ test('agents can create a validated ticket tied to their latest pointage on this
   global.fetch = async (input, options) => {
     const url = new URL(String(input));
     if (url.pathname.endsWith('/agents')) return serviceResponse([{ name: 'Agent A' }]);
-    if (url.pathname.endsWith('/pointages')) return serviceResponse([{ id: 987654 }]);
+    if (url.pathname.endsWith('/pointages')) {
+      assert.equal(url.searchParams.get('order'), 'id.desc');
+      return serviceResponse([{ id: 987654 }]);
+    }
     if (url.pathname.endsWith('/it_support_tickets')) {
       inserted.push(JSON.parse(options.body)[0]);
       return serviceResponse([{ id: 'ticket-id' }]);

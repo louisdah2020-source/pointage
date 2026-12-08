@@ -2886,7 +2886,7 @@
         ).join('');
         return `<tr>
           <td>${escapePerformanceHtml(pointage.name || '—')}</td>
-          <td>${escapePerformanceHtml(formatITDate(pointage.created_at || pointage.iso_date))}</td>
+          <td>${escapePerformanceHtml(pointage.date || pointage.iso_date || '—')}</td>
           <td>${escapePerformanceHtml(pointage.status || '—')}</td>
           <td><small class="font-monospace">${escapePerformanceHtml(device.device_id)}</small></td>
           <td>${escapePerformanceHtml(pointage.ip_address || '—')}</td>
