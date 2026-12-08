@@ -45,6 +45,10 @@ function exactFilter(value) {
   return `eq.${JSON.stringify(value)}`;
 }
 
+function normalizeProfileName(value) {
+  return value.normalize('NFKC').trim().toLocaleLowerCase('fr-FR');
+}
+
 function validText(value, maxLength) {
   return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= maxLength;
 }
@@ -96,12 +100,12 @@ async function loadITDashboard(response, config) {
 }
 
 async function createTicket(response, config, body) {
-  const agentName = typeof body.agent_name === 'string' ? body.agent_name.trim() : '';
+  const requestedAgentName = typeof body.agent_name === 'string' ? body.agent_name.trim() : '';
   const deviceId = typeof body.device_id === 'string' ? body.device_id.trim() : '';
   const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
   const description = typeof body.description === 'string' ? body.description.trim() : '';
 
-  if (!validText(agentName, 120) || !DEVICE_ID_PATTERN.test(deviceId) ||
+  if (!validText(requestedAgentName, 120) || !DEVICE_ID_PATTERN.test(deviceId) ||
       subject.length < 4 || subject.length > 120 ||
       description.length < 10 || description.length > 4000) {
     return response.status(400).json({ error: 'Vérifiez le profil, le sujet et la description du ticket.' });
@@ -109,12 +113,16 @@ async function createTicket(response, config, body) {
 
   const agents = await databaseRequest(config, tablePath('agents', {
     select: 'name',
-    name: exactFilter(agentName),
-    limit: '1'
+    limit: '1000'
   }));
-  if (!agents.length) {
+  const selectedAgent = agents.find(agent =>
+    typeof agent.name === 'string' &&
+    normalizeProfileName(agent.name) === normalizeProfileName(requestedAgentName)
+  );
+  if (!selectedAgent) {
     return response.status(400).json({ error: 'Le profil sélectionné est introuvable.' });
   }
+  const agentName = selectedAgent.name;
 
   const matchingPointages = await databaseRequest(config, tablePath('pointages', {
     select: 'id',

@@ -135,11 +135,13 @@ test('agents can create a validated ticket tied to their latest pointage on this
   setEnvironment();
   const originalFetch = global.fetch;
   const inserted = [];
+  let pointageNameFilter;
   global.fetch = async (input, options) => {
     const url = new URL(String(input));
     if (url.pathname.endsWith('/agents')) return serviceResponse([{ name: 'Agent A' }]);
     if (url.pathname.endsWith('/pointages')) {
       assert.equal(url.searchParams.get('order'), 'id.desc');
+      pointageNameFilter = url.searchParams.get('name');
       return serviceResponse([{ id: 987654 }]);
     }
     if (url.pathname.endsWith('/it_support_tickets')) {
@@ -156,7 +158,7 @@ test('agents can create a validated ticket tied to their latest pointage on this
       headers: REQUEST_HEADERS,
       body: {
         action: 'create_ticket',
-        agent_name: 'Agent A',
+        agent_name: 'agent a',
         device_id: DEVICE_ID,
         subject: 'Connexion impossible',
         description: 'Le poste ne se connecte plus au réseau.'
@@ -165,6 +167,8 @@ test('agents can create a validated ticket tied to their latest pointage on this
     assert.equal(response.statusCode, 201);
     assert.equal(inserted[0].pointage_id, '987654');
     assert.equal(inserted[0].device_id, DEVICE_ID);
+    assert.equal(inserted[0].agent_name, 'Agent A');
+    assert.equal(pointageNameFilter, 'eq.\"Agent A\"');
   } finally {
     global.fetch = originalFetch;
   }
