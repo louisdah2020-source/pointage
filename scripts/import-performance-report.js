@@ -54,17 +54,24 @@ function getSheetPeriod(sheet, sheetName) {
   const datePattern = '\\d{4}[/-]\\d{1,2}[/-]\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}';
   const rangePattern = new RegExp(`(${datePattern})\\s*(?:→|->|–|—|-|\\b(?:au|to|à)\\b)\\s*(${datePattern})`, 'i');
   const singleDatePattern = new RegExp(datePattern, 'g');
+  const explicitPeriodPattern = new RegExp(`\\b(?:période|period)\\s*(?::|=)?\\s*(?:du\\s+)?(${datePattern})(?:\\s*(?:→|->|–|—|-|\\b(?:au|to|à)\\b)\\s*(${datePattern}))?`, 'i');
   const columnCount = Math.min(Math.max(sheet.columnCount, 1), 20);
+  const rowTexts = [];
 
   for (let rowIndex = 1; rowIndex <= Math.min(sheet.rowCount, 3); rowIndex++) {
-    const rowText = [];
+    const rowText = new Set();
     for (let columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
       const cell = sheet.getCell(rowIndex, columnIndex);
       const value = getExcelCellValue(cell);
-      rowText.push(String(cell.text || value || ''));
+      const text = String(cell.text || value || '').trim();
+      if (text) rowText.add(text);
     }
 
-    const text = rowText.join(' ');
+    const text = [...rowText].join(' ');
+    rowTexts.push(text);
+  }
+
+  for (const text of rowTexts) {
     const range = text.match(rangePattern);
     if (range) {
       return {
@@ -72,7 +79,20 @@ function getSheetPeriod(sheet, sheetName) {
         end: parseReportDate(range[2], sheetName)
       };
     }
+  }
 
+  for (const text of rowTexts) {
+    const explicitPeriod = text.match(explicitPeriodPattern);
+    if (explicitPeriod) {
+      const start = parseReportDate(explicitPeriod[1], sheetName);
+      return {
+        start,
+        end: explicitPeriod[2] ? parseReportDate(explicitPeriod[2], sheetName) : start
+      };
+    }
+  }
+
+  for (const text of rowTexts) {
     const dates = [...text.matchAll(singleDatePattern)];
     if (dates.length === 2) {
       return {
