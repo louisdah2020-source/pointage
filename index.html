@@ -969,54 +969,6 @@
     </div>
   </div>
 
-  <div class="modal fade" id="roleLoginModal" tabindex="-1" aria-labelledby="roleLoginModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content border-0 rounded-4 shadow">
-        <div class="modal-header border-0 pb-0">
-          <div>
-            <h5 class="modal-title fw-bold" id="roleLoginModalTitle">Connexion professionnelle</h5>
-            <p class="small text-muted mb-0">Choisissez votre espace et connectez-vous.</p>
-          </div>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-        </div>
-        <div class="modal-body p-4">
-          <div class="row g-3">
-            <div class="col-md-4">
-              <form class="role-login-card" onsubmit="loginRole(event, 'admin')">
-                <div class="role-login-card__icon mb-3"><i class="bi bi-shield-lock" aria-hidden="true"></i></div>
-                <h6 class="fw-bold">Administration</h6>
-                <label for="adminLoginPassword" class="form-label small text-muted">Mot de passe administrateur</label>
-                <input id="adminLoginPassword" class="form-control mb-3" type="password" autocomplete="current-password" required>
-                <button class="btn btn-primary w-100" type="submit">Connexion Admin</button>
-                <div id="adminLoginFeedback" class="small mt-2" role="status" aria-live="polite"></div>
-              </form>
-            </div>
-            <div class="col-md-4">
-              <form class="role-login-card" onsubmit="loginRole(event, 'manager')">
-                <div class="role-login-card__icon mb-3"><i class="bi bi-person-badge" aria-hidden="true"></i></div>
-                <h6 class="fw-bold">Manager</h6>
-                <label for="managerLoginPassword" class="form-label small text-muted">Code Manager</label>
-                <input id="managerLoginPassword" class="form-control mb-3" type="password" autocomplete="current-password" required>
-                <button class="btn btn-manager w-100" type="submit">Connexion Manager</button>
-                <div id="managerLoginFeedback" class="small mt-2" role="status" aria-live="polite"></div>
-              </form>
-            </div>
-            <div class="col-md-4">
-              <form class="role-login-card" onsubmit="loginRole(event, 'it')">
-                <div class="role-login-card__icon mb-3"><i class="bi bi-tools" aria-hidden="true"></i></div>
-                <h6 class="fw-bold">Support informatique</h6>
-                <label for="itLoginPassword" class="form-label small text-muted">Mot de passe IT</label>
-                <input id="itLoginPassword" class="form-control mb-3" type="password" autocomplete="current-password" required>
-                <button class="btn btn-outline-primary w-100" type="submit">Connexion IT</button>
-                <div id="itLoginFeedback" class="small mt-2" role="status" aria-live="polite"></div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- VUE AGENT -->
   <div id="agentView" class="animate__animated animate__fadeIn">
     <div class="card p-4 mb-4">
@@ -1740,6 +1692,54 @@
       <div class="modal-footer border-0 p-4 pt-0">
         <button type="button" class="btn btn-light rounded-3 px-4" data-bs-dismiss="modal">Annuler</button>
         <button type="button" class="btn btn-manager rounded-3 px-4 text-white" onclick="sauvegarderModificationManager()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="roleLoginModal" tabindex="-1" aria-labelledby="roleLoginModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow">
+      <div class="modal-header border-0 pb-0">
+        <div>
+          <h5 class="modal-title fw-bold" id="roleLoginModalTitle">Connexion professionnelle</h5>
+          <p class="small text-muted mb-0">Choisissez votre espace et connectez-vous.</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <form class="role-login-card" onsubmit="loginRole(event, 'admin')">
+              <div class="role-login-card__icon mb-3"><i class="bi bi-shield-lock" aria-hidden="true"></i></div>
+              <h6 class="fw-bold">Administration</h6>
+              <label for="adminLoginPassword" class="form-label small text-muted">Mot de passe administrateur</label>
+              <input id="adminLoginPassword" class="form-control mb-3" type="password" autocomplete="current-password" required>
+              <button class="btn btn-primary w-100" type="submit">Connexion Admin</button>
+              <div id="adminLoginFeedback" class="small mt-2" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+          <div class="col-md-4">
+            <form class="role-login-card" onsubmit="loginRole(event, 'manager')">
+              <div class="role-login-card__icon mb-3"><i class="bi bi-person-badge" aria-hidden="true"></i></div>
+              <h6 class="fw-bold">Manager</h6>
+              <label for="managerLoginPassword" class="form-label small text-muted">Code Manager</label>
+              <input id="managerLoginPassword" class="form-control mb-3" type="password" autocomplete="current-password" required>
+              <button class="btn btn-manager w-100" type="submit">Connexion Manager</button>
+              <div id="managerLoginFeedback" class="small mt-2" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+          <div class="col-md-4">
+            <form class="role-login-card" onsubmit="loginRole(event, 'it')">
+              <div class="role-login-card__icon mb-3"><i class="bi bi-tools" aria-hidden="true"></i></div>
+              <h6 class="fw-bold">Support informatique</h6>
+              <label for="itLoginPassword" class="form-label small text-muted">Mot de passe IT</label>
+              <input id="itLoginPassword" class="form-control mb-3" type="password" autocomplete="current-password" required>
+              <button class="btn btn-outline-primary w-100" type="submit">Connexion IT</button>
+              <div id="itLoginFeedback" class="small mt-2" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   </div>
