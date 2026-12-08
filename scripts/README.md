@@ -36,7 +36,9 @@ de Resend. Aucun hébergement PHP séparé n’est nécessaire pour l’envoi.
 Du lundi au samedi à 11 h 00 UTC (11 h en Côte d’Ivoire), Vercel envoie le bilan des retards et
 absences ainsi que l’alerte TX Promesse. L’alerte TX Promesse est envoyée si des agents actifs ont
 un taux inférieur ou égal à 2,80. Les taux sous 2,01 sont marqués en rouge; de 2,01 à 2,80, en
-orange. Aucun courriel TX Promesse n’est envoyé s’il n’y a pas d’agent sous le seuil.
+orange. Elle utilise uniquement le dernier lot importé pour chaque campagne afin d’éviter de
+reprendre les taux périmés des agents absents du classeur le plus récent. Aucun courriel TX
+Promesse n’est envoyé s’il n’y a pas d’agent sous le seuil.
 
 Dans **Admin > Rapports**, le bouton **Envoyer le bilan et l’alerte statistiques maintenant**
 permet à un administrateur connecté de lancer manuellement ces deux rapports. Le récapitulatif

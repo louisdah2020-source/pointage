@@ -244,11 +244,12 @@ async function fetchPrivateWorkbook(supabaseUrl, serviceKey, bucket, objectPath)
 async function upsertReports(supabaseUrl, serviceKey, records) {
   const url = new URL(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${REPORT_TABLE}`);
   url.searchParams.set('on_conflict', 'campaign,agent_key,source_sheet,period_start,period_end');
+  const importedAt = new Date().toISOString();
 
   for (let offset = 0; offset < records.length; offset += PAGE_SIZE) {
     const batch = records.slice(offset, offset + PAGE_SIZE).map(record => ({
       ...record,
-      imported_at: new Date().toISOString()
+      imported_at: importedAt
     }));
     const response = await fetch(url, {
       method: 'POST',

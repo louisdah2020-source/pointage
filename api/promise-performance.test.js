@@ -58,7 +58,7 @@ test('prefers the current-month recap and skips inactive agents', () => {
     report('Agent Actif', 2.0, {
       source_sheet: 'Recap Mois',
       period_end: '2026-12-01',
-      imported_at: '2026-12-01T10:00:00Z'
+      imported_at: '2026-12-02T10:00:00Z'
     }),
     report('Agent Inactif', 1.5),
     report('Agent Sorti', 1.4)
@@ -69,6 +69,28 @@ test('prefers the current-month recap and skips inactive agents', () => {
   assert.equal(alerts.length, 1);
   assert.equal(alerts[0].name, 'Agent Actif');
   assert.equal(alerts[0].rate, 2.0);
+});
+
+test('uses only the latest imported recap snapshot and ignores stale agents', () => {
+  const agents = [agent('Agent Actuel'), agent('Agent Absent du dernier fichier')];
+  const reports = [
+    report('Agent Actuel', 2.6, {
+      period_end: '2026-12-07',
+      imported_at: '2026-12-08T09:54:23.966Z'
+    }),
+    report('Agent Actuel', 1.8, {
+      period_end: '2026-12-31',
+      imported_at: '2026-12-07T09:01:34.508Z'
+    }),
+    report('Agent Absent du dernier fichier', 1.9, {
+      period_end: '2026-12-31',
+      imported_at: '2026-12-07T09:01:34.508Z'
+    })
+  ];
+
+  const alerts = findLowPromisePerformanceAgents(agents, reports, '2026-12');
+
+  assert.deepEqual(alerts.map(item => [item.name, item.rate]), [['Agent Actuel', 2.6]]);
 });
 
 test('matches the supported agent-name aliases', () => {

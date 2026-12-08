@@ -73,7 +73,8 @@ test('stores and imports a valid workbook through the protected endpoint', async
     ['REPORTING AGENTS 2026/11/02 → 2026/11/24'],
     ['Filter'],
     ['TA', 'CU'],
-    ['KOUAKOU Romain Gustave - MED', 214]
+    ['KOUAKOU Romain Gustave - MED', 214],
+    ['Agent Autre - MED', 100]
   ]);
   const fileBase64 = Buffer.from(await workbook.xlsx.writeBuffer()).toString('base64');
   const originalFetch = global.fetch;
@@ -96,11 +97,13 @@ test('stores and imports a valid workbook through the protected endpoint', async
     }, response);
 
     assert.equal(response.statusCode, 200);
-    assert.equal(response.body.imported, 1);
+    assert.equal(response.body.imported, 2);
     assert.equal(requests.length, 2);
     assert.match(requests[0].url, /storage\/v1\/object\/performance-reports\/reports\/APF\/[a-f0-9-]+-reporting-mensuel\.xlsx$/);
     assert.match(requests[1].url, /rest\/v1\/monthly_performance_reports/);
-    assert.equal(JSON.parse(requests[1].options.body)[0].campaign, 'APF');
+    const importedRecords = JSON.parse(requests[1].options.body);
+    assert.equal(importedRecords[0].campaign, 'APF');
+    assert.equal(importedRecords[0].imported_at, importedRecords[1].imported_at);
     assert.match(requests[1].url, /on_conflict=campaign%2Cagent_key%2Csource_sheet%2Cperiod_start%2Cperiod_end/);
   } finally {
     global.fetch = originalFetch;

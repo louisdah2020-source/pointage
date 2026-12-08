@@ -31,7 +31,7 @@ function getPromiseRate(report) {
   return Number.isFinite(rate) ? rate : null;
 }
 
-function latestReport(reports, currentMonth) {
+function latestReportSnapshot(reports, currentMonth) {
   const currentMonthReports = reports.filter(report =>
     String(report.period_end || '').startsWith(currentMonth)
   );
@@ -46,30 +46,37 @@ function latestReport(reports, currentMonth) {
     : (currentMonthReports.length
       ? currentMonthReports
       : (monthlyRecaps.length ? monthlyRecaps : reports));
+  const latestImport = candidates.reduce((latest, report) =>
+    String(report.imported_at || '') > latest ? String(report.imported_at) : latest, '');
 
-  return [...candidates].sort((left, right) =>
-    String(right.imported_at || '').localeCompare(String(left.imported_at || '')) ||
-    String(right.period_end || '').localeCompare(String(left.period_end || ''))
-  )[0];
+  if (latestImport) {
+    return candidates.filter(report => String(report.imported_at || '') === latestImport);
+  }
+
+  const latestPeriod = candidates.reduce((latest, report) =>
+    String(report.period_end || '') > latest ? String(report.period_end) : latest, '');
+  return candidates.filter(report => String(report.period_end || '') === latestPeriod);
 }
 
 function findLowPromisePerformanceAgents(agents, reports, currentMonth) {
-  const metricReports = reports.map(report => {
-    const rate = getPromiseRate(report);
-    return rate === null ? null : { ...report, rate };
-  }).filter(Boolean);
+  const campaignSnapshots = new Map();
+  for (const campaign of new Set(reports.map(report => report.campaign || 'UNADEV'))) {
+    const snapshot = latestReportSnapshot(
+      reports.filter(report => (report.campaign || 'UNADEV') === campaign),
+      currentMonth
+    ).map(report => {
+      const rate = getPromiseRate(report);
+      return rate === null ? null : { ...report, rate };
+    }).filter(Boolean);
+    campaignSnapshots.set(campaign, snapshot);
+  }
+
   const alerts = [];
 
   for (const agent of agents.filter(item => item.is_active !== false && !item.date_sortie)) {
     const keys = getAgentKeys(agent.name);
-    const matchingReports = metricReports.filter(report => keys.includes(report.agent_key));
-    const campaigns = [...new Set(matchingReports.map(report => report.campaign || 'UNADEV'))];
-
-    for (const campaign of campaigns) {
-      const campaignReports = matchingReports.filter(report =>
-        (report.campaign || 'UNADEV') === campaign
-      );
-      const report = latestReport(campaignReports, currentMonth);
+    for (const [campaign, snapshot] of campaignSnapshots) {
+      const report = snapshot.find(item => keys.includes(item.agent_key));
       if (!report || report.rate > 2.8) continue;
 
       const isRed = report.rate < 2.01;
