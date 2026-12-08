@@ -2632,7 +2632,7 @@
     button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Envoi en cours...';
 
     try {
-      const response = await fetch('/api/send-reports', {
+      const response = await fetch('/api/cron-attendance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: '{}'

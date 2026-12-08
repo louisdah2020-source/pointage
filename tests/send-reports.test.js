@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const handler = require('./send-reports');
+const handler = require('../api/cron-attendance');
 const { COOKIE_NAME, createSessionToken } = require('../lib/admin-auth');
 
 const ADMIN_AUTH_SECRET = 'test-session-signing-secret-that-is-long-enough';

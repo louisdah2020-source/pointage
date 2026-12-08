@@ -1,6 +1,8 @@
 const PAGE_SIZE = 500;
 const { findLowPromisePerformanceAgents } = require('./promise-performance');
 const { sendEmail } = require('../lib/email');
+const { isAdminRequest, isSameOriginRequest } = require('../lib/admin-auth');
+const MANUAL_REPORT_TYPES = ['check', 'performance'];
 
 async function fetchSupabaseRows(table, columns, filters = {}) {
   const supabaseUrl = process.env.SUPABASE_URL;
@@ -100,6 +102,35 @@ async function sendScheduledReport(reportType) {
 }
 
 module.exports = async function handler(request, response) {
+  if (request.method === 'POST') {
+    if (!isSameOriginRequest(request)) {
+      return response.status(403).json({ error: 'Origine de la requête non autorisée.' });
+    }
+
+    if (!isAdminRequest(request)) {
+      return response.status(401).json({ error: 'Connexion administrateur requise.' });
+    }
+
+    const results = [];
+    for (const type of MANUAL_REPORT_TYPES) {
+      try {
+        results.push(await sendScheduledReport(type));
+      } catch (error) {
+        console.error(`Échec de l’envoi manuel du rapport ${type}:`, error);
+        results.push({
+          success: false,
+          type,
+          error: type === 'check'
+            ? 'Le bilan des retards et absences n’a pas pu être envoyé.'
+            : 'L’alerte statistiques n’a pas pu être envoyée.'
+        });
+      }
+    }
+
+    const success = results.every(result => result.success);
+    return response.status(success ? 200 : 502).json({ success, results });
+  }
+
   if (request.method !== 'GET') return response.status(405).json({ error: 'Méthode non autorisée.' });
 
   const cronSecret = process.env.CRON_SECRET;
