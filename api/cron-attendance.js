@@ -12,20 +12,37 @@ async function fetchSupabaseRows(table, columns, filters = {}) {
   }
 
   const rows = [];
+  let pointageOrder = 'created_at.desc,id.desc';
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const url = new URL(`/rest/v1/${table}`, supabaseUrl);
     url.searchParams.set('select', columns);
     for (const [name, value] of Object.entries(filters)) url.searchParams.set(name, value);
-    if (table === 'pointages') url.searchParams.set('order', 'created_at.desc,id.desc');
+    if (table === 'pointages') url.searchParams.set('order', pointageOrder);
 
-    const response = await fetch(url, {
+    const options = {
       headers: {
         apikey: supabaseKey,
         Authorization: `Bearer ${supabaseKey}`,
         'Range-Unit': 'items',
         Range: `${offset}-${offset + PAGE_SIZE - 1}`
       }
-    });
+    };
+    let response = await fetch(url, options);
+    if (table === 'pointages' && !response.ok && response.status === 400) {
+      let errorBody;
+      try {
+        errorBody = await response.json();
+      } catch {
+        errorBody = null;
+      }
+      if (errorBody?.code === '42703' &&
+          typeof errorBody.message === 'string' &&
+          errorBody.message.includes('created_at')) {
+        pointageOrder = 'id.desc';
+        url.searchParams.set('order', pointageOrder);
+        response = await fetch(url, options);
+      }
+    }
     if (!response.ok) throw new Error(`Lecture Supabase ${table} refusée (${response.status}).`);
 
     const page = await response.json();

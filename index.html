@@ -100,6 +100,91 @@
     .nav-pills .nav-link.active { background-color: var(--primary-color); }
     .form-control, .form-select { border-radius: 18px; padding: 15px 25px; border: 2px solid #f1f2f6; background: #f8f9fa; font-size: 1.1rem; }
     .form-control:focus { border-color: var(--primary-color); background: #fff; box-shadow: none; }
+    .notification-widget {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 1090;
+      font-family: 'Poppins', sans-serif;
+    }
+    .notification-bell {
+      position: relative;
+      display: grid;
+      width: 54px;
+      height: 54px;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--primary-color);
+      box-shadow: 0 8px 24px rgba(20, 54, 75, 0.28);
+      font-size: 1.25rem;
+    }
+    .notification-count {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border: 2px solid var(--surface-raised);
+      border-radius: 20px;
+      color: #fff;
+      background: #d94f61;
+      font-size: 0.68rem;
+      line-height: 16px;
+      text-align: center;
+    }
+    .notification-panel {
+      position: absolute;
+      right: 0;
+      bottom: 66px;
+      display: flex;
+      width: min(360px, calc(100vw - 28px));
+      max-height: min(76vh, 560px);
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      color: var(--text-color);
+      background: var(--surface-raised);
+      box-shadow: 0 18px 48px var(--shadow-color);
+    }
+    .notification-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 8px;
+    }
+    .notification-panel-controls {
+      display: grid;
+      gap: 8px;
+      padding: 0 16px 12px;
+    }
+    .notification-panel-hint {
+      margin: 0;
+      padding: 0 16px 10px;
+      color: var(--muted-color);
+      font-size: 0.75rem;
+    }
+    .notification-list {
+      display: grid;
+      gap: 8px;
+      overflow-y: auto;
+      padding: 0 12px 12px;
+    }
+    .notification-item {
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: var(--surface-muted);
+    }
+    .notification-item p { margin: 3px 0 0; font-size: 0.82rem; }
+    .notification-item time { color: var(--muted-color); font-size: 0.68rem; }
+    @media (max-width: 575px) {
+      .notification-widget { right: 14px; bottom: 14px; }
+      .notification-panel { bottom: 62px; }
+    }
     
     #liveClock {
       font-size: 4.5rem;
@@ -383,9 +468,7 @@
       --bs-btn-active-border-color: #1c5f78;
       --bs-btn-active-color: #fff;
     }
-    #managerAuthBtn,
-    #authBtn,
-    #itAuthBtn {
+    #roleAccessButton {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
@@ -399,14 +482,29 @@
       box-shadow: 0 4px 12px var(--shadow-color);
       transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
     }
-    #managerAuthBtn:hover,
-    #authBtn:hover,
-    #itAuthBtn:hover {
+    #roleAccessButton:hover {
       color: var(--primary-color) !important;
       background: var(--surface-raised);
       border-color: var(--accent-color);
       transform: translateY(-1px);
       box-shadow: 0 7px 18px var(--shadow-color);
+    }
+    .role-login-card {
+      height: 100%;
+      padding: 1.25rem;
+      border: 1px solid var(--border-color);
+      border-radius: 1rem;
+      background: var(--surface-raised);
+    }
+    .role-login-card__icon {
+      display: inline-grid;
+      width: 2.5rem;
+      height: 2.5rem;
+      place-items: center;
+      border-radius: 0.8rem;
+      background: var(--surface-muted);
+      color: var(--primary-color);
+      font-size: 1.2rem;
     }
     .history-item,
     .list-group-item {
@@ -864,16 +962,58 @@
   <div class="text-center mb-4">
     <div id="liveClock">00:00:00</div>
     <div id="liveDate" class="text-muted small fw-bold text-uppercase">Lundi 1 Janvier</div>
-    <div class="d-flex justify-content-center gap-3">
-        <button id="managerAuthBtn" class="btn btn-link text-decoration-none text-muted mt-2" onclick="toggleManagerView()">
-          <i class="bi bi-person-badge me-1"></i>Manager
-        </button>
-        <button id="authBtn" class="btn btn-link text-decoration-none text-muted mt-2" onclick="toggleView()">
-          <i class="bi bi-shield-lock me-1"></i>Admin
-        </button>
-        <button id="itAuthBtn" class="btn btn-link text-decoration-none text-muted mt-2" onclick="toggleITView()">
-          <i class="bi bi-tools me-1"></i>IT
-        </button>
+    <div class="d-flex justify-content-center">
+      <button id="roleAccessButton" class="btn mt-2" type="button" onclick="openRoleLoginModal()">
+        <i class="bi bi-person-lock me-1" aria-hidden="true"></i>Connexion espace professionnel
+      </button>
+    </div>
+  </div>
+
+  <div class="modal fade" id="roleLoginModal" tabindex="-1" aria-labelledby="roleLoginModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 shadow">
+        <div class="modal-header border-0 pb-0">
+          <div>
+            <h5 class="modal-title fw-bold" id="roleLoginModalTitle">Connexion professionnelle</h5>
+            <p class="small text-muted mb-0">Choisissez votre espace et connectez-vous.</p>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <form class="role-login-card" onsubmit="loginRole(event, 'admin')">
+                <div class="role-login-card__icon mb-3"><i class="bi bi-shield-lock" aria-hidden="true"></i></div>
+                <h6 class="fw-bold">Administration</h6>
+                <label for="adminLoginPassword" class="form-label small text-muted">Mot de passe administrateur</label>
+                <input id="adminLoginPassword" class="form-control mb-3" type="password" autocomplete="current-password" required>
+                <button class="btn btn-primary w-100" type="submit">Connexion Admin</button>
+                <div id="adminLoginFeedback" class="small mt-2" role="status" aria-live="polite"></div>
+              </form>
+            </div>
+            <div class="col-md-4">
+              <form class="role-login-card" onsubmit="loginRole(event, 'manager')">
+                <div class="role-login-card__icon mb-3"><i class="bi bi-person-badge" aria-hidden="true"></i></div>
+                <h6 class="fw-bold">Manager</h6>
+                <label for="managerLoginPassword" class="form-label small text-muted">Code Manager</label>
+                <input id="managerLoginPassword" class="form-control mb-3" type="password" autocomplete="current-password" required>
+                <button class="btn btn-manager w-100" type="submit">Connexion Manager</button>
+                <div id="managerLoginFeedback" class="small mt-2" role="status" aria-live="polite"></div>
+              </form>
+            </div>
+            <div class="col-md-4">
+              <form class="role-login-card" onsubmit="loginRole(event, 'it')">
+                <div class="role-login-card__icon mb-3"><i class="bi bi-tools" aria-hidden="true"></i></div>
+                <h6 class="fw-bold">Support informatique</h6>
+                <label for="itLoginPassword" class="form-label small text-muted">Mot de passe IT</label>
+                <input id="itLoginPassword" class="form-control mb-3" type="password" autocomplete="current-password" required>
+                <button class="btn btn-outline-primary w-100" type="submit">Connexion IT</button>
+                <div id="itLoginFeedback" class="small mt-2" role="status" aria-live="polite"></div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -966,7 +1106,7 @@
     <div class="card p-4 mb-4 border-top border-4" style="border-top-color: var(--manager-color) !important;">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="fw-bold mb-0 text-uppercase" style="color: var(--manager-color)">Espace Manager</h5>
-        <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="location.reload()">Quitter</button>
+        <span class="badge text-bg-light">Espace Manager</span>
       </div>
       <div class="mb-4">
         <label for="managerName" class="form-label fw-bold small text-muted text-uppercase ms-2">Votre Profil Manager</label>
@@ -1067,7 +1207,7 @@
           <h5 class="fw-bold mb-1"><i class="bi bi-tools me-2 text-primary"></i>Espace IT</h5>
           <p class="small text-muted mb-0">Les postes sont identifiés par l’ID navigateur et l’IP connus au pointage, pas par un numéro de série.</p>
         </div>
-        <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="toggleITView()">Quitter IT</button>
+        <span class="badge text-bg-light">Espace réservé</span>
       </div>
       <div id="itFeedback" class="alert alert-info rounded-4 hidden" role="status" aria-live="polite"></div>
       <div class="d-flex justify-content-between align-items-center mb-2">
@@ -1889,12 +2029,12 @@
   }
   function saveDeviceLogs(data) { localStorage.setItem('device_logs', JSON.stringify(data)); }
 
-  // Demander la permission pour les notifications au démarrage
-  if ("Notification" in window) {
-    if (Notification.permission !== "granted" && Notification.permission !== "denied") {
-      Notification.requestPermission();
-    }
-  }
+  const inAppNotifications = [];
+  let unreadNotificationCount = 0;
+  let notificationServiceWorkerRegistration = null;
+  let knownPendingLeaveIds = null;
+  let knownITTicketStates = null;
+  let knownITDashboardSnapshot = null;
 
   function envoyerNotificationAgent(message) {
     if ("Notification" in window && Notification.permission === "granted") {
@@ -1915,10 +2055,277 @@
     const isValide = statut === 'VALIDE';
     const msg = `Mise à jour Congé : Votre demande de ${type} a été ${isValide ? 'VALIDÉE' : 'REFUSÉE'}.`;
     showFeedback(msg, !isValide);
+    addInAppNotification('Mise à jour de congé', msg);
 
     if ("Notification" in window && Notification.permission === "granted") {
       new Notification("Statut Congé", { body: msg, icon: "logo.jpg" });
     }
+  }
+
+  async function pollCurrentProfileLeaveNotifications() {
+    const profileName = userIsManager
+      ? document.getElementById('managerName').value
+      : document.getElementById('agentName').value;
+    if (!profileName) return;
+
+    const { data: leaves, error } = await _supabase
+      .from('demandes_conges')
+      .select('id,type,statut')
+      .eq('agent_name', profileName)
+      .in('statut', ['VALIDE', 'REFUSE'])
+      .order('created_at', { ascending: false })
+      .limit(3);
+    if (error) {
+      console.error('Erreur lors de la vérification des notifications de congé :', error);
+      return;
+    }
+
+    let notified = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem('notified_leaves') || '{}');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) notified = saved;
+    } catch (error) {
+      console.error('Historique des notifications de congé illisible :', error);
+    }
+
+    for (const leave of leaves || []) {
+      if (notified[leave.id] === leave.statut) continue;
+      notifierStatutConge(leave.type, leave.statut);
+      notified[leave.id] = leave.statut;
+    }
+    localStorage.setItem('notified_leaves', JSON.stringify(notified));
+  }
+
+  function renderInAppNotifications() {
+    const list = document.getElementById('notificationList');
+    const badge = document.getElementById('notificationCount');
+    if (!list || !badge) return;
+
+    list.replaceChildren();
+    if (!inAppNotifications.length) {
+      const empty = document.createElement('p');
+      empty.className = 'small text-muted text-center my-2';
+      empty.textContent = 'Aucune notification pour le moment.';
+      list.appendChild(empty);
+    } else {
+      for (const notification of inAppNotifications) {
+        const item = document.createElement('article');
+        item.className = 'notification-item';
+        const title = document.createElement('strong');
+        title.textContent = notification.title;
+        const body = document.createElement('p');
+        body.textContent = notification.body;
+        const time = document.createElement('time');
+        time.dateTime = notification.createdAt;
+        time.textContent = new Date(notification.createdAt).toLocaleString('fr-FR');
+        item.append(title, body, time);
+        list.appendChild(item);
+      }
+    }
+
+    badge.textContent = unreadNotificationCount > 9 ? '9+' : String(unreadNotificationCount);
+    badge.classList.toggle('hidden', unreadNotificationCount === 0);
+    document.getElementById('notificationBellButton')
+      ?.setAttribute('aria-label', unreadNotificationCount
+        ? `Notifications, ${unreadNotificationCount} non lue${unreadNotificationCount === 1 ? '' : 's'}`
+        : 'Notifications');
+  }
+
+  function addInAppNotification(title, body) {
+    inAppNotifications.unshift({
+      title: String(title),
+      body: String(body),
+      createdAt: new Date().toISOString()
+    });
+    inAppNotifications.splice(20);
+    unreadNotificationCount++;
+    renderInAppNotifications();
+  }
+
+  function setNotificationMessage(message, isError = false) {
+    const status = document.getElementById('notificationStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.classList.toggle('text-danger', isError);
+    status.classList.toggle('text-muted', !isError);
+  }
+
+  async function updateNotificationControls() {
+    const permissionButton = document.getElementById('notificationPermissionButton');
+    const pushButton = document.getElementById('notificationPushButton');
+    if (!permissionButton || !pushButton) return;
+
+    const notificationsSupported = 'Notification' in window;
+    permissionButton.disabled = !notificationsSupported || Notification.permission === 'denied';
+    permissionButton.textContent = notificationsSupported && Notification.permission === 'granted'
+      ? 'Notifications du navigateur autorisées'
+      : 'Autoriser les notifications';
+
+    const role = userIsIT ? 'it' : userIsAdmin ? 'admin' : null;
+    pushButton.disabled = !role;
+    if (!role) {
+      pushButton.textContent = 'Connexion Admin/IT requise';
+      return;
+    }
+    if (!window.isSecureContext || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      pushButton.disabled = true;
+      pushButton.textContent = 'Notifications de fond indisponibles';
+      setNotificationMessage('Le push nécessite HTTPS et un navigateur compatible.', true);
+      return;
+    }
+    if (!notificationServiceWorkerRegistration) {
+      pushButton.disabled = true;
+      pushButton.textContent = 'Préparation du service de notifications…';
+      return;
+    }
+
+    try {
+      const subscription = await notificationServiceWorkerRegistration.pushManager.getSubscription();
+      const statusUrl = new URL('/api/push-subscriptions', window.location.origin);
+      if (subscription) statusUrl.searchParams.set('endpoint', subscription.endpoint);
+      const response = await fetch(statusUrl, { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'État des notifications indisponible.');
+      pushButton.dataset.subscribed = result.subscribed ? 'true' : 'false';
+      pushButton.textContent = result.subscribed
+        ? 'Désactiver les notifications de fond'
+        : 'Activer les notifications de fond';
+      pushButton.disabled = false;
+      setNotificationMessage('Les alertes de tickets et demandes peuvent arriver même si la page est fermée.');
+    } catch (error) {
+      pushButton.disabled = true;
+      pushButton.textContent = 'Notifications de fond indisponibles';
+      setNotificationMessage(error.message, true);
+    }
+  }
+
+  async function requestBrowserNotificationPermission() {
+    if (!('Notification' in window)) {
+      setNotificationMessage('Ce navigateur ne prend pas en charge les notifications.', true);
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      setNotificationMessage('Autorisez les notifications dans les paramètres du navigateur.', true);
+      return;
+    }
+    const permission = Notification.permission === 'granted'
+      ? 'granted'
+      : await Notification.requestPermission();
+    if (permission !== 'granted') {
+      setNotificationMessage('L’autorisation des notifications n’a pas été accordée.', true);
+      return;
+    }
+    setNotificationMessage('Notifications du navigateur autorisées.');
+    await updateNotificationControls();
+  }
+
+  async function togglePushSubscription() {
+    const role = userIsIT ? 'it' : userIsAdmin ? 'admin' : null;
+    if (!role) {
+      setNotificationMessage('Connectez-vous comme administrateur ou IT pour activer le push.', true);
+      return;
+    }
+    if (!window.isSecureContext || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      throw new Error('Les notifications de fond nécessitent HTTPS et un navigateur compatible.');
+    }
+    if (!('Notification' in window)) throw new Error('Ce navigateur ne prend pas en charge les notifications.');
+    if (Notification.permission !== 'granted') {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('Autorisez les notifications dans les paramètres du navigateur.');
+    }
+
+    const registration = notificationServiceWorkerRegistration ||
+      await navigator.serviceWorker.register('/sw.js');
+    notificationServiceWorkerRegistration = registration;
+    let subscription = await registration.pushManager.getSubscription();
+    const statusUrl = new URL('/api/push-subscriptions', window.location.origin);
+    if (subscription) statusUrl.searchParams.set('endpoint', subscription.endpoint);
+    const statusResponse = await fetch(statusUrl, { cache: 'no-store' });
+    const status = await statusResponse.json();
+    if (!statusResponse.ok) throw new Error(status.error || 'Configuration des notifications indisponible.');
+    if (subscription && !status.registered) {
+      await subscription.unsubscribe();
+      subscription = null;
+    }
+
+    if (status.subscribed && subscription) {
+      const response = await fetch('/api/push-subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'unsubscribe', endpoint: subscription.endpoint })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Désactivation impossible.');
+      if (result.unsubscribeClient) await subscription.unsubscribe();
+      addInAppNotification('Notifications désactivées', 'Les alertes de fond sont désactivées pour ce rôle sur cet appareil.');
+    } else {
+      const subscriptionToSave = subscription || await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(status.publicKey)
+      });
+      const response = await fetch('/api/push-subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'subscribe', subscription: subscriptionToSave.toJSON() })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        if (!subscription) await subscriptionToSave.unsubscribe();
+        throw new Error(result.error || 'Activation des notifications impossible.');
+      }
+      addInAppNotification('Notifications activées', 'Les alertes de fond sont activées sur cet appareil.');
+    }
+    await updateNotificationControls();
+  }
+
+  function urlBase64ToUint8Array(value) {
+    const padding = '='.repeat((4 - value.length % 4) % 4);
+    const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(window.atob(base64), character => character.charCodeAt(0));
+  }
+
+  function initializeNotificationWidget() {
+    const bell = document.getElementById('notificationBellButton');
+    const panel = document.getElementById('notificationPanel');
+    bell.addEventListener('click', () => {
+      const isOpening = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isOpening);
+      bell.setAttribute('aria-expanded', String(isOpening));
+      if (isOpening) unreadNotificationCount = 0;
+      renderInAppNotifications();
+    });
+    document.getElementById('notificationPermissionButton')
+      .addEventListener('click', requestBrowserNotificationPermission);
+    document.getElementById('notificationPushButton')
+      .addEventListener('click', async () => {
+        try {
+          await togglePushSubscription();
+        } catch (error) {
+          setNotificationMessage(error.message, true);
+        }
+      });
+
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      navigator.serviceWorker.addEventListener('message', event => {
+        if (event.data?.type === 'PUSH_NOTIFICATION' && event.data.notification) {
+          addInAppNotification(event.data.notification.title, event.data.notification.body);
+        }
+      });
+      navigator.serviceWorker.register('/sw.js')
+        .then(registration => {
+          notificationServiceWorkerRegistration = registration;
+          updateNotificationControls();
+        })
+        .catch(error => {
+          console.error('Impossible d’enregistrer le service worker de notifications :', error);
+          setNotificationMessage('Le service de notifications ne peut pas être activé sur cette adresse.', true);
+        });
+    } else {
+      setNotificationMessage('Les notifications de fond sont disponibles uniquement sur une adresse HTTPS.');
+    }
+
+    renderInAppNotifications();
+    updateNotificationControls();
   }
 
   async function accuserReceptionConge(id, statut) {
@@ -2891,39 +3298,23 @@
     document.getElementById('agentView').classList.add('hidden');
     document.getElementById('managerView').classList.add('hidden');
     document.getElementById('itView').classList.add('hidden');
-    document.getElementById('authBtn').innerText = "Quitter Admin";
-    document.getElementById('itAuthBtn').innerText = 'IT';
+    updateRoleAccessButton();
+    updateNotificationControls();
     refreshAgentLists();
     loadAdminData();
   }
 
-  async function toggleView() {
-    if (!userIsAdmin) {
-      const password = prompt("Mot de passe administrateur :");
-      if (!password) return;
-
-      try {
-        const response = await fetch('/api/admin-login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password, role: 'admin' })
-        });
-        const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.error || 'Connexion administrateur refusée.');
-        showAdminView();
-      } catch (error) {
-        alert(error.message);
-      }
-    } else {
-      try {
-        const response = await fetch('/api/admin-logout', { method: 'POST' });
-        const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.error || 'Déconnexion administrateur refusée.');
-        location.reload();
-      } catch (error) {
-        alert(error.message);
-      }
-    }
+  function showManagerView() {
+    userIsManager = true;
+    userIsAdmin = false;
+    userIsIT = false;
+    document.getElementById('managerView').classList.remove('hidden');
+    document.getElementById('agentView').classList.add('hidden');
+    document.getElementById('adminView').classList.add('hidden');
+    document.getElementById('itView').classList.add('hidden');
+    updateRoleAccessButton();
+    updateNotificationControls();
+    refreshAgentLists();
   }
 
   function showITView() {
@@ -2934,41 +3325,96 @@
     document.getElementById('agentView').classList.add('hidden');
     document.getElementById('managerView').classList.add('hidden');
     document.getElementById('adminView').classList.add('hidden');
-    document.getElementById('itAuthBtn').innerText = 'Quitter IT';
-    document.getElementById('authBtn').innerText = 'Admin';
+    updateRoleAccessButton();
+    updateNotificationControls();
     loadITDashboard();
   }
 
-  async function toggleITView() {
-    if (!userIsIT) {
-      const password = prompt('Mot de passe IT :');
-      if (!password) return;
+  function updateRoleAccessButton() {
+    const button = document.getElementById('roleAccessButton');
+    const activeRole = userIsAdmin ? 'Admin' : userIsManager ? 'Manager' : userIsIT ? 'IT' : null;
+    if (activeRole) {
+      button.innerHTML = `<i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Quitter l’espace ${activeRole}`;
+      button.onclick = logoutRoleView;
+      return;
+    }
+    button.innerHTML = '<i class="bi bi-person-lock me-1" aria-hidden="true"></i>Connexion espace professionnel';
+    button.onclick = openRoleLoginModal;
+  }
 
-      try {
+  function openRoleLoginModal() {
+    for (const role of ['admin', 'manager', 'it']) {
+      const feedback = document.getElementById(`${role}LoginFeedback`);
+      feedback.textContent = '';
+      feedback.classList.remove('text-danger', 'text-success');
+    }
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('roleLoginModal')).show();
+  }
+
+  function setRoleLoginFeedback(role, message, isError = false) {
+    const feedback = document.getElementById(`${role}LoginFeedback`);
+    feedback.textContent = message;
+    feedback.classList.toggle('text-danger', isError);
+    feedback.classList.toggle('text-success', !isError);
+  }
+
+  async function loginRole(event, role) {
+    event.preventDefault();
+    const inputId = {
+      admin: 'adminLoginPassword',
+      manager: 'managerLoginPassword',
+      it: 'itLoginPassword'
+    }[role];
+    if (!inputId) return;
+    const input = document.getElementById(inputId);
+    const password = input.value;
+
+    try {
+      if (role === 'manager') {
+        if (password.toUpperCase() !== MANAGER_PWD) throw new Error('Code Manager incorrect.');
+        showManagerView();
+      } else {
         const response = await fetch('/api/admin-login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password, role: 'it' })
+          body: JSON.stringify({ password, role })
         });
         const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.error || 'Connexion IT refusée.');
-        showITView();
-      } catch (error) {
-        alert(error.message);
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || `Connexion ${role === 'admin' ? 'administrateur' : 'IT'} refusée.`);
+        }
+        if (role === 'admin') showAdminView();
+        else showITView();
       }
-    } else {
-      try {
-        const response = await fetch('/api/admin-logout', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ role: 'it' })
-        });
-        const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.error || 'Déconnexion IT refusée.');
-        location.reload();
-      } catch (error) {
-        alert(error.message);
+
+      input.value = '';
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('roleLoginModal')).hide();
+    } catch (error) {
+      setRoleLoginFeedback(role, error.message, true);
+    }
+  }
+
+  async function logoutRoleView() {
+    if (userIsManager) {
+      location.reload();
+      return;
+    }
+    const role = userIsIT ? 'it' : userIsAdmin ? 'admin' : null;
+    if (!role) return;
+
+    try {
+      const response = await fetch('/api/admin-logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || `Déconnexion ${role === 'admin' ? 'administrateur' : 'IT'} refusée.`);
       }
+      location.reload();
+    } catch (error) {
+      alert(error.message);
     }
   }
 
@@ -2996,16 +3442,39 @@
     return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString('fr-FR');
   }
 
-  async function loadITDashboard() {
-    setITFeedback('Chargement du suivi IT...');
-    document.getElementById('itDevicesTable').innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Chargement...</td></tr>';
-    document.getElementById('itTicketsTable').innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Chargement...</td></tr>';
+  async function loadITDashboard(silent = false) {
+    if (!silent) {
+      setITFeedback('Chargement du suivi IT...');
+      document.getElementById('itDevicesTable').innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Chargement...</td></tr>';
+      document.getElementById('itTicketsTable').innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Chargement...</td></tr>';
+    }
     try {
       const response = await fetch('/api/it-support');
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Impossible de charger le suivi IT.');
 
       const devices = result.devices || [];
+      const tickets = result.tickets || [];
+      const currentTicketStates = new Map(tickets.map(ticket => [String(ticket.id), ticket.status]));
+      const currentDashboardSnapshot = JSON.stringify([devices, tickets]);
+      const changedTickets = knownITTicketStates
+        ? tickets.filter(ticket => !knownITTicketStates.has(String(ticket.id)) ||
+            knownITTicketStates.get(String(ticket.id)) !== ticket.status)
+        : [];
+      if (silent && knownITDashboardSnapshot === currentDashboardSnapshot) {
+        return true;
+      }
+      for (const ticket of changedTickets) {
+        addInAppNotification(
+          knownITTicketStates && knownITTicketStates.has(String(ticket.id))
+            ? 'Mise à jour d’un ticket IT'
+            : 'Nouveau ticket IT',
+          'Un ticket IT nécessite votre attention.'
+        );
+      }
+      knownITTicketStates = currentTicketStates;
+      knownITDashboardSnapshot = currentDashboardSnapshot;
+
       const deviceBody = document.getElementById('itDevicesTable');
       deviceBody.innerHTML = devices.length ? devices.map(device => {
         const pointage = device.latest_pointage || {};
@@ -3026,7 +3495,6 @@
         select.addEventListener('change', () => updateITDeviceStatus(select.dataset.deviceId, select.value));
       });
 
-      const tickets = result.tickets || [];
       const ticketBody = document.getElementById('itTicketsTable');
       ticketBody.innerHTML = tickets.length ? tickets.map(ticket => {
         const ticketOptions = Object.entries(IT_TICKET_STATUS_LABELS).map(([value, label]) =>
@@ -3043,11 +3511,15 @@
       ticketBody.querySelectorAll('.it-ticket-status').forEach(select => {
         select.addEventListener('change', () => updateITTicketStatus(select.dataset.ticketId, select.value));
       });
-      setITFeedback(`${devices.length} poste${devices.length === 1 ? '' : 's'} et ${tickets.length} ticket${tickets.length === 1 ? '' : 's'} chargé${tickets.length === 1 ? '' : 's'}.`);
+      if (!silent) {
+        setITFeedback(`${devices.length} poste${devices.length === 1 ? '' : 's'} et ${tickets.length} ticket${tickets.length === 1 ? '' : 's'} chargé${tickets.length === 1 ? '' : 's'}.`);
+      }
       return true;
     } catch (error) {
-      document.getElementById('itDevicesTable').innerHTML = '';
-      document.getElementById('itTicketsTable').innerHTML = '';
+      if (!silent) {
+        document.getElementById('itDevicesTable').innerHTML = '';
+        document.getElementById('itTicketsTable').innerHTML = '';
+      }
       setITFeedback(error.message, true);
       return false;
     }
@@ -3107,7 +3579,10 @@
       document.getElementById('itTicketSubject').value = '';
       document.getElementById('itTicketDescription').value = '';
       feedback.className = 'mt-3 alert rounded-4 small alert-success';
-      feedback.textContent = 'Ticket envoyé à l’IT.';
+      feedback.textContent = ['sent', 'partial'].includes(result.notification?.status)
+        ? 'Ticket envoyé à l’IT. La notification de fond a été transmise.'
+        : 'Ticket enregistré. L’IT n’a pas encore confirmé la réception d’une notification de fond.';
+      addInAppNotification('Ticket envoyé', 'Votre demande d’intervention a été transmise à l’IT.');
     } catch (error) {
       feedback.className = 'mt-3 alert rounded-4 small alert-danger';
       feedback.textContent = error.message;
@@ -3138,10 +3613,21 @@
     };
 
     try {
-      const { error } = await _supabase.from('demandes_conges').insert([payload]);
-      if (error) throw error;
+      const response = await fetch('/api/leave-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'La demande n’a pas pu être envoyée.');
+      }
 
-      showFeedback("Votre demande a été envoyée avec succès !");
+      const notificationSent = ['sent', 'partial'].includes(result.notification?.status);
+      showFeedback(notificationSent
+        ? "Votre demande a été envoyée avec succès."
+        : "Votre demande est enregistrée, mais aucune notification de fond n’a été confirmée.", !notificationSent);
+      addInAppNotification('Demande envoyée', 'Votre demande de congé ou permission a été enregistrée.');
       document.getElementById(prefix ? prefix + 'LeaveStart' : 'leaveStart').value = "";
       document.getElementById(prefix ? prefix + 'LeaveEnd' : 'leaveEnd').value = "";
       document.getElementById(prefix ? prefix + 'LeaveReason' : 'leaveReason').value = "";
@@ -3157,6 +3643,17 @@
   async function loadPendingLeaves() {
     const { data, error } = await _supabase.from('demandes_conges').select('*').order('created_at', { ascending: false });
     if (error) return console.error(error);
+
+    const pendingLeaves = (data || []).filter(leave => leave.statut === 'EN ATTENTE');
+    const currentPendingIds = new Set(pendingLeaves.map(leave => String(leave.id)));
+    if (knownPendingLeaveIds) {
+      for (const leave of pendingLeaves) {
+        if (!knownPendingLeaveIds.has(String(leave.id))) {
+          addInAppNotification('Nouvelle demande de congé', 'Une demande attend votre examen.');
+        }
+      }
+    }
+    knownPendingLeaveIds = currentPendingIds;
 
     const container = document.getElementById('listLeaves');
     if (!data || data.length === 0) {
@@ -3205,27 +3702,6 @@
     else {
       showFeedback(`Demande mise à jour avec succès.`);
       loadPendingLeaves();
-    }
-  }
-
-  function toggleManagerView() {
-    if (!userIsManager) {
-      const p = prompt("Code Manager :");
-      if (p && p.toUpperCase() === MANAGER_PWD) {
-        userIsManager = true;
-        userIsAdmin = false;
-        userIsIT = false;
-        document.getElementById('managerView').classList.remove('hidden');
-        document.getElementById('agentView').classList.add('hidden');
-        document.getElementById('adminView').classList.add('hidden');
-        document.getElementById('itView').classList.add('hidden');
-        document.getElementById('authBtn').innerText = 'Admin';
-        document.getElementById('itAuthBtn').innerText = 'IT';
-        document.getElementById('managerAuthBtn').innerText = "Quitter Manager";
-        refreshAgentLists();
-      } else if (p !== null) alert("Code incorrect.");
-    } else {
-      location.reload();
     }
   }
 
@@ -4246,6 +4722,12 @@
   }
 
   setInterval(updateClock, 1000);
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    if (userIsAdmin || userIsManager) loadPendingLeaves();
+    if (userIsIT) loadITDashboard(true);
+    if (userIsManager || (!userIsAdmin && !userIsIT)) pollCurrentProfileLeaveNotifications();
+  }, 30000);
   // Vérifier les commandes de réinitialisation toutes les minutes
   setInterval(checkRemoteCommands, 60000);
   // Et une fois au démarrage
@@ -4272,15 +4754,40 @@
     }
 
     if (data.is_active) {
-        document.getElementById('infoModalLabel').innerHTML = `<i class="bi bi-info-circle me-2"></i>${data.title}`;
-        let html = '';
+        const title = document.getElementById('infoModalLabel');
+        const icon = document.createElement('i');
+        icon.className = 'bi bi-info-circle me-2';
+        icon.setAttribute('aria-hidden', 'true');
+        title.replaceChildren(icon, document.createTextNode(data.title || ''));
+
+        const body = document.getElementById('infoModalBody');
+        body.replaceChildren();
         if (data.image_url) {
-            html += `<img src="${data.image_url}" class="img-fluid rounded-4 mb-3 shadow-sm w-100" style="max-height:300px; object-fit:cover;" alt="Annonce">`;
+            let imageUrl;
+            try {
+                imageUrl = new URL(data.image_url, window.location.href);
+            } catch (error) {
+                console.error("URL de l’image de l’annonce invalide :", error);
+            }
+            if (imageUrl && ['http:', 'https:'].includes(imageUrl.protocol)) {
+                const image = document.createElement('img');
+                image.src = imageUrl.href;
+                image.className = 'img-fluid rounded-4 mb-3 shadow-sm w-100';
+                image.style.maxHeight = '300px';
+                image.style.objectFit = 'cover';
+                image.alt = 'Annonce';
+                body.appendChild(image);
+            } else if (imageUrl) {
+                console.error("Le protocole de l’image de l’annonce n’est pas autorisé.");
+            }
         }
         if (data.content) {
-            html += `<div style="white-space: pre-wrap;" class="text-secondary">${data.content}</div>`;
+            const content = document.createElement('div');
+            content.style.whiteSpace = 'pre-wrap';
+            content.className = 'text-secondary';
+            content.textContent = data.content;
+            body.appendChild(content);
         }
-        document.getElementById('infoModalBody').innerHTML = html;
         
         new bootstrap.Modal(document.getElementById('infoModal')).show();
     }
@@ -4907,6 +5414,36 @@
 
     doc.save(`Effectif_Personnel_${new Date().toLocaleDateString('fr-FR').replace(/\//g, '-')}.pdf`);
   }
+
+  document.addEventListener('DOMContentLoaded', initializeNotificationWidget);
 </script>
+<div id="notificationWidget" class="notification-widget">
+  <button id="notificationBellButton" class="notification-bell" type="button"
+          aria-label="Notifications" aria-expanded="false" aria-controls="notificationPanel">
+    <i class="bi bi-bell-fill" aria-hidden="true"></i>
+    <span id="notificationCount" class="notification-count hidden"></span>
+  </button>
+  <section id="notificationPanel" class="notification-panel hidden" aria-label="Centre de notifications">
+    <div class="notification-panel-header">
+      <h6 class="fw-bold mb-0">Notifications</h6>
+      <button class="btn btn-sm btn-link text-secondary" type="button"
+              onclick="document.getElementById('notificationPanel').classList.add('hidden'); document.getElementById('notificationBellButton').setAttribute('aria-expanded', 'false');">
+        Fermer
+      </button>
+    </div>
+    <div class="notification-panel-controls">
+      <button id="notificationPermissionButton" class="btn btn-outline-primary btn-sm rounded-pill" type="button">
+        Autoriser les notifications
+      </button>
+      <button id="notificationPushButton" class="btn btn-primary btn-sm rounded-pill" type="button" disabled>
+        Connexion Admin/IT requise
+      </button>
+    </div>
+    <p id="notificationStatus" class="notification-panel-hint" role="status" aria-live="polite">
+      Les agents et managers reçoivent les alertes dans l’application ouverte.
+    </p>
+    <div id="notificationList" class="notification-list" aria-live="polite"></div>
+  </section>
+</div>
 </body>
 </html>

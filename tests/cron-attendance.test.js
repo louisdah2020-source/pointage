@@ -136,3 +136,53 @@ test('does not send a TX Promise email when no active agent is under the limit',
     global.fetch = originalFetch;
   }
 });
+
+test('falls back to pointage ID ordering when the database has no created_at column', async () => {
+  setEnvironment();
+  const originalFetch = global.fetch;
+  const pointageOrders = [];
+  let mailPayload;
+  global.fetch = async (input, options) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith('/rest/v1/agents')) {
+      return {
+        ok: true,
+        json: async () => [{ name: 'Agent Test', is_active: true, date_sortie: null }]
+      };
+    }
+    if (url.pathname.endsWith('/rest/v1/pointages')) {
+      pointageOrders.push(url.searchParams.get('order'));
+      if (pointageOrders.length === 1) {
+        return {
+          ok: false,
+          status: 400,
+          json: async () => ({
+            code: '42703',
+            message: 'column pointages.created_at does not exist'
+          })
+        };
+      }
+      return { ok: true, json: async () => [] };
+    }
+
+    assert.equal(url.hostname, 'api.resend.com');
+    mailPayload = JSON.parse(options.body);
+    return { ok: true, status: 200, json: async () => ({ id: 'email_test_id' }) };
+  };
+
+  try {
+    const response = createResponse();
+    await handler({
+      method: 'GET',
+      headers: { authorization: `Bearer ${process.env.CRON_SECRET}`, host: 'pointage.example.com' },
+      query: { type: 'check' },
+      url: '/api/cron-attendance?type=check'
+    }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(pointageOrders, ['created_at.desc,id.desc', 'id.desc']);
+    assert.match(mailPayload.html, /Agent Test/);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

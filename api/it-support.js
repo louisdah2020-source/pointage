@@ -1,6 +1,7 @@
 'use strict';
 
 const { isITRequest, isSameOriginRequest } = require('../lib/admin-auth');
+const { sendPushNotification } = require('../lib/push-notifications');
 
 const DEVICE_STATUSES = ['A_VERIFIER', 'FONCTIONNEL', 'EN_PANNE', 'EN_REPARATION'];
 const TICKET_STATUSES = ['OUVERT', 'EN_COURS', 'RESOLU'];
@@ -46,6 +47,16 @@ function exactFilter(value) {
 
 function validText(value, maxLength) {
   return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= maxLength;
+}
+
+async function notifyITUsers(eventName) {
+  try {
+    const result = await sendPushNotification(eventName);
+    return { status: result.status, delivered: result.delivered };
+  } catch (error) {
+    console.error(`Échec de la notification push IT (${eventName}) :`, error);
+    return { status: 'failed', delivered: 0, failed: 1 };
+  }
 }
 
 async function loadITDashboard(response, config) {
@@ -125,8 +136,9 @@ async function createTicket(response, config, body) {
     }])
   });
 
+  const notification = await notifyITUsers('it_ticket');
   response.setHeader('Cache-Control', 'no-store');
-  return response.status(201).json({ success: true, ticket: rows[0] });
+  return response.status(201).json({ success: true, ticket: rows[0], notification });
 }
 
 async function updateTicket(response, config, body) {
@@ -143,7 +155,8 @@ async function updateTicket(response, config, body) {
     body: JSON.stringify({ status: body.status, updated_at: new Date().toISOString() })
   });
   if (!rows.length) return response.status(404).json({ error: 'Ticket introuvable.' });
-  return response.status(200).json({ success: true });
+  const notification = await notifyITUsers('it_ticket_updated');
+  return response.status(200).json({ success: true, notification });
 }
 
 async function updateDevice(response, config, body) {
