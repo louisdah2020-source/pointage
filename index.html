@@ -42,19 +42,35 @@
       background: #ffffff;
       padding: 2rem !important;
     }
-    .btn-pointage { 
-      height: 80px; 
-      font-size: 1.4rem; 
+    .btn-pointage {
+      width: 100%;
+      max-width: 280px;
+      height: 42px;
+      justify-self: center;
+      font-size: 0.875rem;
       font-weight: 600; 
-      margin-bottom: 20px; 
-      border-radius: 22px; 
+      margin: 0 auto 8px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       border: none;
+      box-shadow: 0 8px 20px rgba(27, 57, 78, 0.14);
+      transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
     }
-    .btn-pointage:hover { filter: brightness(1.1); transform: translateY(-3px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+    .btn-agent-action {
+      width: 100%;
+      max-width: 280px;
+      justify-self: center;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .btn-pointage:hover { filter: brightness(1.04); transform: translateY(-2px); }
+    .btn-pointage.btn-success { background: linear-gradient(125deg, #117a5b, #1ba47d); color: #fff; }
+    .btn-pointage.btn-warning { background: linear-gradient(125deg, #e6a93c, #f3c45f); color: #243443; }
+    .btn-pointage.btn-info { background: linear-gradient(125deg, #287f9e, #35a9cb); color: #fff; }
+    .btn-pointage.btn-danger { background: linear-gradient(125deg, #c94458, #e36a73); color: #fff; }
     .admin-header { background: var(--primary-color); color: white; border-radius: 30px 30px 0 0; padding: 20px; }
     .hidden { display: none !important; }
     .status-badge { font-size: 0.85rem; padding: 6px 12px; border-radius: 20px; }
@@ -253,18 +269,55 @@
       max-width: 104px;
     }
     .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 42px;
+      padding: 0.58rem 1rem;
       border-radius: 12px;
       font-weight: 600;
-      transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+      letter-spacing: 0.005em;
+      transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease, background-color 160ms ease, border-color 160ms ease;
     }
     .btn:not(.btn-link):hover {
-      transform: translateY(-1px);
-      box-shadow: 0 7px 18px var(--shadow-color);
+      transform: translateY(-2px);
+      box-shadow: 0 9px 22px var(--shadow-color);
+    }
+    .btn:not(.btn-link):active {
+      transform: translateY(0);
+      box-shadow: 0 2px 7px var(--shadow-color);
+    }
+    .btn:not(.btn-link):focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 0.22rem rgba(53, 169, 203, 0.24);
+    }
+    .btn:not(.btn-link):disabled {
+      cursor: not-allowed;
+      opacity: 0.62;
+      transform: none;
+      box-shadow: none;
+    }
+    .btn.btn-sm {
+      min-height: 36px;
+      padding: 0.42rem 0.8rem;
+      border-radius: 10px;
+      font-size: 0.875rem;
+    }
+    .btn-agent-action.btn-sm {
+      padding-right: 0.5rem;
+      padding-left: 0.5rem;
+      font-size: 0.8rem;
+    }
+    .btn.btn-lg {
+      min-height: 52px;
+      padding: 0.75rem 1.25rem;
     }
     .btn-primary {
       color: #fff;
       background: linear-gradient(125deg, #17647a, #2589a0);
       border-color: transparent;
+      box-shadow: 0 5px 14px rgba(23, 100, 122, 0.2);
     }
     .btn-primary:hover,
     .btn-primary:focus {
@@ -275,6 +328,71 @@
     .btn-manager {
       background: linear-gradient(125deg, #6247b8, #856bd8);
       border: 0;
+      color: #fff;
+      box-shadow: 0 5px 14px rgba(98, 71, 184, 0.2);
+    }
+    .btn-success {
+      --bs-btn-bg: #138767;
+      --bs-btn-border-color: #138767;
+      --bs-btn-hover-bg: #0f7358;
+      --bs-btn-hover-border-color: #0f7358;
+      --bs-btn-active-bg: #0b654f;
+      --bs-btn-active-border-color: #0b654f;
+    }
+    .btn-danger {
+      --bs-btn-bg: #d94f61;
+      --bs-btn-border-color: #d94f61;
+      --bs-btn-hover-bg: #c64053;
+      --bs-btn-hover-border-color: #c64053;
+      --bs-btn-active-bg: #ae3448;
+      --bs-btn-active-border-color: #ae3448;
+    }
+    .btn-warning {
+      --bs-btn-bg: #e6ad45;
+      --bs-btn-border-color: #e6ad45;
+      --bs-btn-color: #243443;
+      --bs-btn-hover-bg: #d69a2f;
+      --bs-btn-hover-border-color: #d69a2f;
+      --bs-btn-hover-color: #243443;
+      --bs-btn-active-bg: #c48620;
+      --bs-btn-active-border-color: #c48620;
+      --bs-btn-active-color: #243443;
+    }
+    .btn-info {
+      --bs-btn-bg: #287f9e;
+      --bs-btn-border-color: #287f9e;
+      --bs-btn-color: #fff;
+      --bs-btn-hover-bg: #216d88;
+      --bs-btn-hover-border-color: #216d88;
+      --bs-btn-hover-color: #fff;
+      --bs-btn-active-bg: #1c5f78;
+      --bs-btn-active-border-color: #1c5f78;
+      --bs-btn-active-color: #fff;
+    }
+    #managerAuthBtn,
+    #authBtn,
+    #itAuthBtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 40px;
+      padding: 0.45rem 0.85rem;
+      color: var(--muted-color) !important;
+      text-decoration: none !important;
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      box-shadow: 0 4px 12px var(--shadow-color);
+      transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+    }
+    #managerAuthBtn:hover,
+    #authBtn:hover,
+    #itAuthBtn:hover {
+      color: var(--primary-color) !important;
+      background: var(--surface-raised);
+      border-color: var(--accent-color);
+      transform: translateY(-1px);
+      box-shadow: 0 7px 18px var(--shadow-color);
     }
     .history-item,
     .list-group-item {
@@ -773,7 +891,7 @@
         </button>
         
         <hr class="my-3">
-        <button class="btn btn-outline-primary btn-sm w-100 rounded-pill py-2" onclick="document.getElementById('agentRequestSection').classList.toggle('hidden')">
+        <button class="btn btn-outline-primary btn-sm w-100 rounded-pill py-2 btn-agent-action" onclick="document.getElementById('agentRequestSection').classList.toggle('hidden')">
           <i class="bi bi-calendar-plus me-1"></i>Demander un congé / permission
         </button>
       </div>
@@ -796,7 +914,7 @@
         <button class="btn btn-primary btn-sm w-100 rounded-pill" onclick="soumettreDemandeConge()">Envoyer la demande</button>
       </div>
       <hr class="my-3">
-      <button class="btn btn-outline-secondary btn-sm w-100 rounded-pill py-2" onclick="document.getElementById('agentITRequestSection').classList.toggle('hidden')">
+      <button class="btn btn-outline-secondary btn-sm w-100 rounded-pill py-2 btn-agent-action" onclick="document.getElementById('agentITRequestSection').classList.toggle('hidden')">
         <i class="bi bi-tools me-1"></i>Demander une intervention IT
       </button>
       <div id="agentITRequestSection" class="mt-4 p-3 bg-light rounded-4 hidden">
@@ -846,7 +964,7 @@
       </div>
 
       <hr class="my-3">
-      <button class="btn btn-outline-primary btn-sm w-100 rounded-pill py-2" onclick="document.getElementById('managerRequestSection').classList.toggle('hidden')">
+      <button class="btn btn-outline-primary btn-sm w-100 rounded-pill py-2 btn-agent-action" onclick="document.getElementById('managerRequestSection').classList.toggle('hidden')">
         <i class="bi bi-calendar-plus me-1"></i>Demander un congé / permission
       </button>
 
