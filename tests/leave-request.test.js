@@ -62,15 +62,13 @@ const requestHeaders = {
   'x-forwarded-proto': 'https'
 };
 
-test('records a valid leave request and reports when no admin device is subscribed', async () => {
+test('records a selected profile leave request without requiring a second profile lookup', async () => {
   const restore = setEnvironment();
   const originalFetch = global.fetch;
   const paths = [];
   global.fetch = async (input, options) => {
     const url = new URL(input);
     paths.push(url.pathname);
-    if (url.pathname.endsWith('/agents')) return serviceResponse([{ name: 'Agent A' }]);
-    if (url.pathname.endsWith('/managers')) return serviceResponse([]);
     if (url.pathname.endsWith('/demandes_conges')) {
       assert.equal(options.method, 'POST');
       assert.equal(options.headers.Authorization, 'Bearer anon-test-key');
@@ -97,6 +95,7 @@ test('records a valid leave request and reports when no admin device is subscrib
     assert.equal(response.statusCode, 201);
     assert.equal(response.body.success, true);
     assert.equal(response.body.notification.status, 'no_subscribers');
+    assert.ok(!paths.some(path => path.endsWith('/agents') || path.endsWith('/managers')));
     assert.ok(paths.some(path => path.endsWith('/demandes_conges')));
   } finally {
     global.fetch = originalFetch;

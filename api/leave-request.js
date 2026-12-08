@@ -75,15 +75,6 @@ module.exports = async function handler(request, response) {
   }
 
   try {
-    const [agents, managers] = await Promise.all([
-      databaseRequest(config, 'agents', { select: 'name', name: `eq.${JSON.stringify(agentName)}`, limit: '1' }),
-      databaseRequest(config, 'managers', { select: 'name', name: `eq.${JSON.stringify(agentName)}`, limit: '1' })
-    ]);
-    if ((!Array.isArray(agents) || agents.length === 0) &&
-        (!Array.isArray(managers) || managers.length === 0)) {
-      return response.status(400).json({ error: 'Le profil sélectionné est introuvable.' });
-    }
-
     const requests = await databaseRequest(config, 'demandes_conges', {}, {
       method: 'POST',
       headers: { Prefer: 'return=representation' },
