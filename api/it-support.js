@@ -26,7 +26,8 @@ async function databaseRequest(config, path, options = {}) {
   });
 
   if (!result.ok) {
-    console.error(`Erreur Supabase IT (${result.status}).`);
+    const errorDetails = await result.text();
+    console.error(`Erreur Supabase IT (${result.status}): ${errorDetails.slice(0, 1000)}`);
     throw new Error('Supabase a refusé la requête IT.');
   }
 
