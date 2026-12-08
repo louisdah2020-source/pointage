@@ -73,6 +73,7 @@
       flex-wrap: wrap;
       gap: 0.75rem;
       width: 100%;
+      margin-top: 0.75rem;
     }
     .agent-action-row .btn-agent-action {
       flex: 1 1 240px;
@@ -886,22 +887,24 @@
         </select>
       </div>
 
-      <div id="btnContainer" class="d-grid">
-        <div id="weekendMsg" class="alert alert-soft-info text-center hidden rounded-4 border-0">
-          <i class="bi bi-calendar-x me-2"></i>Pointage fermé aujourd'hui.
+      <div id="btnContainer">
+        <div id="agentPointageContainer" class="d-grid">
+          <div id="weekendMsg" class="alert alert-soft-info text-center hidden rounded-4 border-0">
+            <i class="bi bi-calendar-x me-2"></i>Pointage fermé aujourd'hui.
+          </div>
+          <button id="btn-ARRIVEE" class="btn btn-success btn-pointage hidden" onclick="effectuerPointage('ARRIVEE')">
+            <i class="bi bi-play-circle-fill"></i>Arrivée
+          </button>
+          <button id="btn-PAUSE" class="btn btn-warning btn-pointage hidden" onclick="effectuerPointage('PAUSE')">
+            <i class="bi bi-pause-circle-fill"></i>Début Pause
+          </button>
+          <button id="btn-RETOUR" class="btn btn-info text-white btn-pointage hidden" onclick="effectuerPointage('RETOUR')">
+            <i class="bi bi-play-circle"></i>Retour Pause
+          </button>
+          <button id="btn-DEPART" class="btn btn-danger btn-pointage hidden" onclick="effectuerPointage('DEPART')">
+            <i class="bi bi-stop-circle-fill"></i>Départ
+          </button>
         </div>
-        <button id="btn-ARRIVEE" class="btn btn-success btn-pointage hidden" onclick="effectuerPointage('ARRIVEE')">
-          <i class="bi bi-play-circle-fill"></i>Arrivée
-        </button>
-        <button id="btn-PAUSE" class="btn btn-warning btn-pointage hidden" onclick="effectuerPointage('PAUSE')">
-          <i class="bi bi-pause-circle-fill"></i>Début Pause
-        </button>
-        <button id="btn-RETOUR" class="btn btn-info text-white btn-pointage hidden" onclick="effectuerPointage('RETOUR')">
-          <i class="bi bi-play-circle"></i>Retour Pause
-        </button>
-        <button id="btn-DEPART" class="btn btn-danger btn-pointage hidden" onclick="effectuerPointage('DEPART')">
-          <i class="bi bi-stop-circle-fill"></i>Départ
-        </button>
         
         <div class="agent-action-row">
           <button class="btn btn-outline-primary btn-sm w-100 rounded-pill py-2 btn-agent-action" onclick="document.getElementById('agentRequestSection').classList.toggle('hidden')">
@@ -1994,19 +1997,13 @@
     }
 
     // Arrivée : On enlève la limite de 14h pour que les retardataires puissent toujours pointer leur arrivée
-    const btnContainerId = userIsManager ? 'managerBtnContainer' : 'btnContainer';
+    const btnContainerId = userIsManager ? 'managerBtnContainer' : 'agentPointageContainer';
     const arriveeFaite = p && p.arrivee && p.arrivee !== 'NON POINTE';
     
     // Mise à jour dynamique des boutons selon le contexte (Agent ou Manager)
     const showBtn = (id, condition) => {
         const btn = document.getElementById(id);
-        if (userIsManager) {
-            // En mode manager, on duplique les boutons dans managerBtnContainer si nécessaire ou on réutilise
-            // Pour simplifier, on déplace les boutons physiquement si on change de vue
-            document.getElementById(btnContainerId).appendChild(btn);
-        } else {
-            document.getElementById('btnContainer').appendChild(btn);
-        }
+        document.getElementById(btnContainerId).appendChild(btn);
         btn.classList.toggle('hidden', !condition);
     };
 
@@ -2220,7 +2217,7 @@
     if (pointageEnCours) return;
     pointageEnCours = true;
 
-    const containerId = userIsManager ? 'managerBtnContainer' : 'btnContainer';
+    const containerId = userIsManager ? 'managerBtnContainer' : 'agentPointageContainer';
     const buttons = Array.from(document.querySelectorAll(`#${containerId} .btn-pointage`));
     const previousDisabledStates = buttons.map(button => button.disabled);
     buttons.forEach(button => { button.disabled = true; });
