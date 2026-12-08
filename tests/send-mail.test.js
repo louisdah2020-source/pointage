@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const handler = require('./send-mail');
+const handler = require('../api/send-mail');
 
 function createResponse() {
   return {

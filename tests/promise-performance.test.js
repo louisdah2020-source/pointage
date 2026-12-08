@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { findLowPromisePerformanceAgents } = require('./promise-performance');
+const { findLowPromisePerformanceAgents } = require('../api/promise-performance');
 
 function agent(name, overrides = {}) {
   return { name, is_active: true, date_sortie: null, ...overrides };

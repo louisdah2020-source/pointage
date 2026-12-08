@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const handler = require('./cron-attendance');
+const handler = require('../api/cron-attendance');
 
 function createResponse() {
   return {

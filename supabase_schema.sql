@@ -155,7 +155,28 @@ CREATE TABLE IF NOT EXISTS public.device_commands (
     executed boolean DEFAULT false
 );
 
-  -- 8. Configuration de l'annonce affichée au démarrage
+-- 8. Suivi IT des appareils et des demandes d'intervention
+CREATE TABLE IF NOT EXISTS public.it_devices (
+    device_id text PRIMARY KEY,
+    status text NOT NULL DEFAULT 'A_VERIFIER'
+      CHECK (status IN ('A_VERIFIER', 'FONCTIONNEL', 'EN_PANNE', 'EN_REPARATION')),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.it_support_tickets (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    agent_name text NOT NULL,
+    device_id text,
+    pointage_id text,
+    subject text NOT NULL CHECK (char_length(btrim(subject)) BETWEEN 4 AND 120),
+    description text NOT NULL CHECK (char_length(btrim(description)) BETWEEN 10 AND 4000),
+    status text NOT NULL DEFAULT 'OUVERT'
+      CHECK (status IN ('OUVERT', 'EN_COURS', 'RESOLU'))
+);
+
+  -- 9. Configuration de l'annonce affichée au démarrage
   CREATE TABLE IF NOT EXISTS public.popup_config (
     id integer PRIMARY KEY CHECK (id = 1),
     title text NOT NULL DEFAULT 'Informations Importantes',
@@ -176,6 +197,8 @@ ALTER TABLE demandes_conges ENABLE ROW LEVEL SECURITY;
 ALTER TABLE primes_retenues ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agent_performance_stats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE device_commands ENABLE ROW LEVEL SECURITY;
+ALTER TABLE it_devices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE it_support_tickets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE popup_config ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Allow all" ON agents;
@@ -204,6 +227,11 @@ CREATE POLICY "Allow all" ON agent_performance_stats FOR ALL USING (true) WITH C
 
 DROP POLICY IF EXISTS "Allow all" ON device_commands;
 CREATE POLICY "Allow all" ON device_commands FOR ALL USING (true) WITH CHECK (true);
+
+REVOKE ALL ON TABLE public.it_devices FROM anon, authenticated;
+REVOKE ALL ON TABLE public.it_support_tickets FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.it_devices TO service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.it_support_tickets TO service_role;
 
 DROP POLICY IF EXISTS "Allow all" ON popup_config;
 CREATE POLICY "Allow all" ON popup_config FOR ALL USING (true) WITH CHECK (true);

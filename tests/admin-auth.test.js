@@ -2,9 +2,9 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const login = require('./admin-login');
-const logout = require('./admin-logout');
-const deletePointage = require('./delete-pointage');
+const login = require('../api/admin-login');
+const logout = require('../api/admin-logout');
+const deletePointage = require('../api/delete-pointage');
 const { COOKIE_NAME, createSessionToken, isAdminRequest, verifySessionToken } = require('../lib/admin-auth');
 
 const ADMIN_AUTH_SECRET = 'test-session-signing-secret-that-is-long-enough';

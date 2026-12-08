@@ -1,6 +1,10 @@
 'use strict';
 
-const { expiredSessionCookie, isSameOriginRequest } = require('../lib/admin-auth');
+const {
+  expiredSessionCookie,
+  IT_COOKIE_NAME,
+  isSameOriginRequest
+} = require('../lib/admin-auth');
 
 module.exports = async function handler(request, response) {
   if (request.method !== 'POST') {
@@ -11,6 +15,11 @@ module.exports = async function handler(request, response) {
     return response.status(403).json({ error: 'Origine de la requête non autorisée.' });
   }
 
-  response.setHeader('Set-Cookie', expiredSessionCookie(request));
+  const body = request.body && typeof request.body === 'object' ? request.body : {};
+  if (body.role && body.role !== 'admin' && body.role !== 'it') {
+    return response.status(400).json({ error: 'Type de connexion invalide.' });
+  }
+  const cookieName = body.role === 'it' ? IT_COOKIE_NAME : undefined;
+  response.setHeader('Set-Cookie', expiredSessionCookie(request, cookieName));
   return response.status(200).json({ success: true });
 };

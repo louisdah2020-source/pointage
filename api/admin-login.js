@@ -3,6 +3,8 @@
 const {
   createSessionToken,
   getAdminAuthConfig,
+  getITAuthConfig,
+  IT_COOKIE_NAME,
   isSameOriginRequest,
   safeEqual,
   sessionCookie
@@ -18,18 +20,27 @@ module.exports = async function handler(request, response) {
     return response.status(403).json({ error: 'Origine de la requête non autorisée.' });
   }
 
-  const config = getAdminAuthConfig();
+  const body = request.body && typeof request.body === 'object' ? request.body : {};
+  const role = body.role || 'admin';
+  if (role !== 'admin' && role !== 'it') {
+    return response.status(400).json({ error: 'Type de connexion invalide.' });
+  }
+
+  const config = role === 'it' ? getITAuthConfig() : getAdminAuthConfig();
   if (!config) {
-    return response.status(503).json({ error: 'La connexion administrateur n’est pas configurée.' });
+    const area = role === 'it' ? 'IT' : 'administrateur';
+    return response.status(503).json({ error: `La connexion ${area} n’est pas configurée.` });
   }
 
-  const password = request.body && request.body.password;
+  const password = body.password;
   if (typeof password !== 'string' || !safeEqual(config.password, password)) {
-    return response.status(401).json({ error: 'Mot de passe administrateur incorrect.' });
+    const area = role === 'it' ? 'IT' : 'administrateur';
+    return response.status(401).json({ error: `Mot de passe ${area} incorrect.` });
   }
 
-  const token = createSessionToken(config.secret);
+  const token = createSessionToken(config.secret, Date.now(), role);
   response.setHeader('Cache-Control', 'no-store');
-  response.setHeader('Set-Cookie', sessionCookie(token, request));
+  const cookieName = role === 'it' ? IT_COOKIE_NAME : undefined;
+  response.setHeader('Set-Cookie', sessionCookie(token, request, cookieName));
   return response.status(200).json({ success: true });
 };

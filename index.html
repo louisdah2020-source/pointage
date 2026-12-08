@@ -739,6 +739,9 @@
         <button id="authBtn" class="btn btn-link text-decoration-none text-muted mt-2" onclick="toggleView()">
           <i class="bi bi-shield-lock me-1"></i>Admin
         </button>
+        <button id="itAuthBtn" class="btn btn-link text-decoration-none text-muted mt-2" onclick="toggleITView()">
+          <i class="bi bi-tools me-1"></i>IT
+        </button>
     </div>
   </div>
 
@@ -791,6 +794,24 @@
           <textarea id="leaveReason" class="form-control form-control-sm" rows="2" placeholder="Motif de la demande..."></textarea>
         </div>
         <button class="btn btn-primary btn-sm w-100 rounded-pill" onclick="soumettreDemandeConge()">Envoyer la demande</button>
+      </div>
+      <hr class="my-3">
+      <button class="btn btn-outline-secondary btn-sm w-100 rounded-pill py-2" onclick="document.getElementById('agentITRequestSection').classList.toggle('hidden')">
+        <i class="bi bi-tools me-1"></i>Demander une intervention IT
+      </button>
+      <div id="agentITRequestSection" class="mt-4 p-3 bg-light rounded-4 hidden">
+        <h6 class="fw-bold small text-primary mb-2 text-uppercase">Nouveau ticket IT</h6>
+        <p class="small text-muted">Le ticket sera associé au profil choisi (non vérifié par une connexion personnelle) et à l’identifiant du navigateur. L’IT pourra consulter l’IP du dernier pointage depuis ce poste ; ce n’est pas le nom matériel du PC.</p>
+        <div class="mb-2">
+          <label for="itTicketSubject" class="form-label small fw-bold">Sujet</label>
+          <input id="itTicketSubject" class="form-control form-control-sm" maxlength="120" placeholder="Ex. Problème de connexion">
+        </div>
+        <div class="mb-2">
+          <label for="itTicketDescription" class="form-label small fw-bold">Description</label>
+          <textarea id="itTicketDescription" class="form-control form-control-sm" rows="3" maxlength="4000" placeholder="Décrivez le problème et l’intervention souhaitée..."></textarea>
+        </div>
+        <button class="btn btn-primary btn-sm w-100 rounded-pill" onclick="submitITTicket()">Envoyer le ticket à l’IT</button>
+        <div id="agentITTicketFeedback" class="mt-3 alert rounded-4 hidden small" role="status" aria-live="polite"></div>
       </div>
       <div id="feedback" class="mt-3 alert rounded-4 shadow-sm hidden text-center small fw-bold"></div>
       <div id="promisePerformanceAlert" class="mt-3 alert rounded-4 shadow-sm hidden text-center small fw-bold" role="alert" aria-live="assertive"></div>
@@ -901,6 +922,41 @@
             <i class="bi bi-cloud-arrow-up me-2"></i>Importer et Traiter
         </button>
         <div id="performanceUploadFeedback" class="mt-3 alert rounded-4 shadow-sm hidden text-center small fw-bold"></div>
+    </div>
+  </div>
+
+  <!-- VUE IT -->
+  <div id="itView" class="hidden animate__animated animate__fadeIn">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-1"><i class="bi bi-tools me-2 text-primary"></i>Espace IT</h5>
+          <p class="small text-muted mb-0">Les postes sont identifiés par l’ID navigateur et l’IP connus au pointage, pas par un numéro de série.</p>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="toggleITView()">Quitter IT</button>
+      </div>
+      <div id="itFeedback" class="alert alert-info rounded-4 hidden" role="status" aria-live="polite"></div>
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0">Postes et dernier pointage</h6>
+        <button class="btn btn-outline-primary btn-sm" onclick="loadITDashboard()"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</button>
+      </div>
+      <div class="table-responsive mb-4">
+        <table class="table table-hover align-middle small">
+          <thead class="table-light">
+            <tr><th>Agent</th><th>Date</th><th>État du pointage</th><th>ID navigateur</th><th>IP</th><th>État matériel</th></tr>
+          </thead>
+          <tbody id="itDevicesTable"></tbody>
+        </table>
+      </div>
+      <h6 class="fw-bold mb-2">Tickets d’intervention</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-light">
+            <tr><th>Créé le</th><th>Agent / poste</th><th>Sujet et description</th><th>Statut</th></tr>
+          </thead>
+          <tbody id="itTicketsTable"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -1434,6 +1490,7 @@
 <script>
   // --- CONFIGURATION & DONNEES ---
   let userIsAdmin = false;
+  let userIsIT = false;
   let attendanceSummarySending = false;
   let userIsManager = false;
   let pointageEnCours = false;
@@ -1608,9 +1665,18 @@
     return `${year}-${month}-${day}`;
   }
 
-  // La sécurité par appareil reste en localStorage car elle est liée à la machine physique
+  // L'identifiant de navigateur est conservé localement ; il ne désigne pas le matériel physique.
   if (!localStorage.getItem('device_logs')) localStorage.setItem('device_logs', JSON.stringify({})); // Journal des actions par appareil
   if (!localStorage.getItem('logRetentionDays')) localStorage.setItem('logRetentionDays', '30'); // Durée de rétention par défaut
+
+  function getOrCreateDeviceId() {
+    let deviceId = localStorage.getItem('browser_fingerprint');
+    if (!deviceId) {
+      deviceId = 'DEV-' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+      localStorage.setItem('browser_fingerprint', deviceId);
+    }
+    return deviceId;
+  }
 
   // --- ÉCOUTEUR DE COMMANDES À DISTANCE ---
   async function checkRemoteCommands() {
@@ -2049,11 +2115,7 @@
     const h = now.getHours() + (now.getMinutes() / 60);
 
     // Génération/Récupération d'un identifiant unique de navigateur
-    let deviceFingerprint = localStorage.getItem('browser_fingerprint');
-    if (!deviceFingerprint) {
-      deviceFingerprint = 'DEV-' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-      localStorage.setItem('browser_fingerprint', deviceFingerprint);
-    }
+    const deviceFingerprint = getOrCreateDeviceId();
 
     // Récupération optionnelle de l'IP (asynchrone)
     let ipAddr = "0.0.0.0";
@@ -2695,9 +2757,14 @@
 
   function showAdminView() {
     userIsAdmin = true;
+    userIsIT = false;
+    userIsManager = false;
     document.getElementById('adminView').classList.remove('hidden');
     document.getElementById('agentView').classList.add('hidden');
+    document.getElementById('managerView').classList.add('hidden');
+    document.getElementById('itView').classList.add('hidden');
     document.getElementById('authBtn').innerText = "Quitter Admin";
+    document.getElementById('itAuthBtn').innerText = 'IT';
     refreshAgentLists();
     loadAdminData();
   }
@@ -2711,7 +2778,7 @@
         const response = await fetch('/api/admin-login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password })
+          body: JSON.stringify({ password, role: 'admin' })
         });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || 'Connexion administrateur refusée.');
@@ -2728,6 +2795,194 @@
       } catch (error) {
         alert(error.message);
       }
+    }
+  }
+
+  function showITView() {
+    userIsIT = true;
+    userIsAdmin = false;
+    userIsManager = false;
+    document.getElementById('itView').classList.remove('hidden');
+    document.getElementById('agentView').classList.add('hidden');
+    document.getElementById('managerView').classList.add('hidden');
+    document.getElementById('adminView').classList.add('hidden');
+    document.getElementById('itAuthBtn').innerText = 'Quitter IT';
+    document.getElementById('authBtn').innerText = 'Admin';
+    loadITDashboard();
+  }
+
+  async function toggleITView() {
+    if (!userIsIT) {
+      const password = prompt('Mot de passe IT :');
+      if (!password) return;
+
+      try {
+        const response = await fetch('/api/admin-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password, role: 'it' })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Connexion IT refusée.');
+        showITView();
+      } catch (error) {
+        alert(error.message);
+      }
+    } else {
+      try {
+        const response = await fetch('/api/admin-logout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: 'it' })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Déconnexion IT refusée.');
+        location.reload();
+      } catch (error) {
+        alert(error.message);
+      }
+    }
+  }
+
+  const IT_DEVICE_STATUS_LABELS = {
+    A_VERIFIER: 'À vérifier',
+    FONCTIONNEL: 'Fonctionnel',
+    EN_PANNE: 'En panne',
+    EN_REPARATION: 'En réparation'
+  };
+  const IT_TICKET_STATUS_LABELS = {
+    OUVERT: 'Ouvert',
+    EN_COURS: 'En cours',
+    RESOLU: 'Résolu'
+  };
+
+  function setITFeedback(message, isError = false) {
+    const feedback = document.getElementById('itFeedback');
+    feedback.className = `alert alert-${isError ? 'danger' : 'info'} rounded-4`;
+    feedback.textContent = message;
+  }
+
+  function formatITDate(value) {
+    if (!value) return '—';
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString('fr-FR');
+  }
+
+  async function loadITDashboard() {
+    setITFeedback('Chargement du suivi IT...');
+    document.getElementById('itDevicesTable').innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Chargement...</td></tr>';
+    document.getElementById('itTicketsTable').innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Chargement...</td></tr>';
+    try {
+      const response = await fetch('/api/it-support');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossible de charger le suivi IT.');
+
+      const devices = result.devices || [];
+      const deviceBody = document.getElementById('itDevicesTable');
+      deviceBody.innerHTML = devices.length ? devices.map(device => {
+        const pointage = device.latest_pointage || {};
+        const deviceOptions = Object.entries(IT_DEVICE_STATUS_LABELS).map(([value, label]) =>
+          `<option value="${value}" ${device.status === value ? 'selected' : ''}>${label}</option>`
+        ).join('');
+        return `<tr>
+          <td>${escapePerformanceHtml(pointage.name || '—')}</td>
+          <td>${escapePerformanceHtml(formatITDate(pointage.created_at || pointage.iso_date))}</td>
+          <td>${escapePerformanceHtml(pointage.status || '—')}</td>
+          <td><small class="font-monospace">${escapePerformanceHtml(device.device_id)}</small></td>
+          <td>${escapePerformanceHtml(pointage.ip_address || '—')}</td>
+          <td><select class="form-select form-select-sm it-device-status" data-device-id="${escapePerformanceHtml(device.device_id)}">${deviceOptions}</select></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="6" class="text-center text-muted py-3">Aucun poste associé à un pointage.</td></tr>';
+
+      deviceBody.querySelectorAll('.it-device-status').forEach(select => {
+        select.addEventListener('change', () => updateITDeviceStatus(select.dataset.deviceId, select.value));
+      });
+
+      const tickets = result.tickets || [];
+      const ticketBody = document.getElementById('itTicketsTable');
+      ticketBody.innerHTML = tickets.length ? tickets.map(ticket => {
+        const ticketOptions = Object.entries(IT_TICKET_STATUS_LABELS).map(([value, label]) =>
+          `<option value="${value}" ${ticket.status === value ? 'selected' : ''}>${label}</option>`
+        ).join('');
+        return `<tr>
+          <td>${escapePerformanceHtml(formatITDate(ticket.created_at))}</td>
+          <td>${escapePerformanceHtml(ticket.agent_name)}<br><small class="font-monospace text-muted">${escapePerformanceHtml(ticket.device_id || 'Poste non identifié')}</small></td>
+          <td><strong>${escapePerformanceHtml(ticket.subject)}</strong><div class="text-muted" style="white-space:pre-wrap">${escapePerformanceHtml(ticket.description)}</div></td>
+          <td><select class="form-select form-select-sm it-ticket-status" data-ticket-id="${escapePerformanceHtml(ticket.id)}">${ticketOptions}</select></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="4" class="text-center text-muted py-3">Aucun ticket pour le moment.</td></tr>';
+
+      ticketBody.querySelectorAll('.it-ticket-status').forEach(select => {
+        select.addEventListener('change', () => updateITTicketStatus(select.dataset.ticketId, select.value));
+      });
+      setITFeedback(`${devices.length} poste${devices.length === 1 ? '' : 's'} et ${tickets.length} ticket${tickets.length === 1 ? '' : 's'} chargé${tickets.length === 1 ? '' : 's'}.`);
+      return true;
+    } catch (error) {
+      document.getElementById('itDevicesTable').innerHTML = '';
+      document.getElementById('itTicketsTable').innerHTML = '';
+      setITFeedback(error.message, true);
+      return false;
+    }
+  }
+
+  async function updateITRecord(payload, successMessage) {
+    try {
+      const response = await fetch('/api/it-support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'La mise à jour IT a échoué.');
+      if (await loadITDashboard()) setITFeedback(successMessage);
+    } catch (error) {
+      setITFeedback(error.message, true);
+    }
+  }
+
+  function updateITDeviceStatus(deviceId, status) {
+    return updateITRecord({ action: 'update_device', device_id: deviceId, status }, 'État du poste mis à jour.');
+  }
+
+  function updateITTicketStatus(id, status) {
+    return updateITRecord({ action: 'update_ticket', id, status }, 'Statut du ticket mis à jour.');
+  }
+
+  async function submitITTicket() {
+    const agentName = document.getElementById('agentName').value;
+    const subject = document.getElementById('itTicketSubject').value.trim();
+    const description = document.getElementById('itTicketDescription').value.trim();
+    const feedback = document.getElementById('agentITTicketFeedback');
+    feedback.className = 'mt-3 alert rounded-4 small alert-info';
+    feedback.textContent = 'Envoi du ticket...';
+
+    if (!agentName || subject.length < 4 || description.length < 10) {
+      feedback.className = 'mt-3 alert rounded-4 small alert-danger';
+      feedback.textContent = 'Sélectionnez votre profil et indiquez un sujet ainsi qu’une description (10 caractères minimum).';
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/it-support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create_ticket',
+          agent_name: agentName,
+          device_id: getOrCreateDeviceId(),
+          subject,
+          description
+        })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Le ticket n’a pas pu être envoyé.');
+      document.getElementById('itTicketSubject').value = '';
+      document.getElementById('itTicketDescription').value = '';
+      feedback.className = 'mt-3 alert rounded-4 small alert-success';
+      feedback.textContent = 'Ticket envoyé à l’IT.';
+    } catch (error) {
+      feedback.className = 'mt-3 alert rounded-4 small alert-danger';
+      feedback.textContent = error.message;
     }
   }
 
@@ -2830,8 +3085,14 @@
       const p = prompt("Code Manager :");
       if (p && p.toUpperCase() === MANAGER_PWD) {
         userIsManager = true;
+        userIsAdmin = false;
+        userIsIT = false;
         document.getElementById('managerView').classList.remove('hidden');
         document.getElementById('agentView').classList.add('hidden');
+        document.getElementById('adminView').classList.add('hidden');
+        document.getElementById('itView').classList.add('hidden');
+        document.getElementById('authBtn').innerText = 'Admin';
+        document.getElementById('itAuthBtn').innerText = 'IT';
         document.getElementById('managerAuthBtn').innerText = "Quitter Manager";
         refreshAgentLists();
       } else if (p !== null) alert("Code incorrect.");

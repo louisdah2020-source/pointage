@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const ExcelJS = require('exceljs');
-const handler = require('./import-performance-report');
+const handler = require('../api/import-performance-report');
 
 function createResponse() {
   return {
