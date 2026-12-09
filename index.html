@@ -1174,6 +1174,12 @@
       </div>
       <button type="button" class="btn btn-manager w-100" onclick="uploadCampaignScript()"><i class="bi bi-cloud-arrow-up me-2"></i>Déposer le document</button>
       <div id="campaignScriptUploadFeedback" class="mt-3 alert rounded-4 shadow-sm hidden text-center small fw-bold" role="status"></div>
+      <hr class="my-4">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2"></i>Historique des documents déposés</h6>
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="loadManagerCampaignScripts()">Actualiser</button>
+      </div>
+      <div id="managerCampaignScriptsHistory" class="small text-muted" aria-live="polite">Chargement de l’historique...</div>
     </div>
 
     <div class="card p-4 mt-4">
@@ -3354,6 +3360,7 @@
     updateRoleAccessButton();
     updateNotificationControls();
     refreshAgentLists();
+    loadManagerCampaignScripts();
   }
 
   function showITView() {
@@ -5067,8 +5074,76 @@
       fileInput.value = '';
       document.getElementById('performanceUploadPassword').value = '';
       await loadAgentCampaignScripts();
+      await loadManagerCampaignScripts();
     } catch (error) {
       showFeedback(error.message || 'Erreur lors du dépôt du document.', true, feedbackId);
+    }
+  }
+
+  async function loadManagerCampaignScripts() {
+    const container = document.getElementById('managerCampaignScriptsHistory');
+    if (!container) return;
+    container.textContent = 'Chargement de l’historique...';
+    try {
+      const response = await fetch('/api/campaign-scripts', { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossible de charger l’historique.');
+      const scripts = result.scripts || [];
+      container.replaceChildren();
+      if (!scripts.length) {
+        container.textContent = 'Aucun document déposé pour le moment.';
+        return;
+      }
+
+      const group = document.createElement('div');
+      group.className = 'list-group';
+      for (const script of scripts) {
+        const row = document.createElement('div');
+        row.className = 'list-group-item d-flex justify-content-between align-items-center gap-3 flex-wrap';
+        const details = document.createElement('div');
+        const title = document.createElement('div');
+        title.className = 'fw-bold text-dark';
+        title.textContent = `${script.campaign} — ${script.title}`;
+        const metadata = document.createElement('div');
+        metadata.className = 'small text-muted';
+        const date = script.created_at ? new Date(script.created_at).toLocaleString('fr-FR') : '';
+        metadata.textContent = [script.file_name, date].filter(Boolean).join(' · ');
+        details.append(title, metadata);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn btn-sm btn-outline-danger flex-shrink-0';
+        remove.innerHTML = '<i class="bi bi-trash me-1" aria-hidden="true"></i>Supprimer';
+        remove.addEventListener('click', () => deleteCampaignScript(script));
+        row.append(details, remove);
+        group.append(row);
+      }
+      container.append(group);
+    } catch (error) {
+      container.textContent = error.message || 'Impossible de charger l’historique.';
+    }
+  }
+
+  async function deleteCampaignScript(script) {
+    if (!confirm(`Supprimer « ${script.title} » de la campagne ${script.campaign} ?`)) return;
+    const password = document.getElementById('performanceUploadPassword').value;
+    if (!password) {
+      showFeedback('Saisissez le code sécurisé de dépôt dans le formulaire de reporting Excel.', true, 'campaignScriptUploadFeedback');
+      return;
+    }
+    try {
+      const response = await fetch('/api/campaign-scripts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', id: script.id, password })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'La suppression du document a échoué.');
+      document.getElementById('performanceUploadPassword').value = '';
+      showFeedback(`Document « ${script.title} » supprimé.`, false, 'campaignScriptUploadFeedback');
+      await loadManagerCampaignScripts();
+      await loadAgentCampaignScripts();
+    } catch (error) {
+      showFeedback(error.message || 'Erreur lors de la suppression du document.', true, 'campaignScriptUploadFeedback');
     }
   }
 

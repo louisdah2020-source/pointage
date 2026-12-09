@@ -162,6 +162,56 @@ async function uploadScript(config, body) {
   return { status: 201, body: { success: true, script: rows[0] } };
 }
 
+async function deleteScript(config, body) {
+  const password = process.env.PERFORMANCE_UPLOAD_PASSWORD;
+  if (!password || password.length < 16) {
+    return { status: 503, body: { error: 'Le dépôt sécurisé n’est pas configuré sur le serveur.' } };
+  }
+  if (typeof body.password !== 'string') {
+    return { status: 400, body: { error: 'Code de dépôt manquant.' } };
+  }
+  const expected = Buffer.from(password);
+  const received = Buffer.from(body.password);
+  if (expected.length !== received.length || !crypto.timingSafeEqual(expected, received)) {
+    return { status: 401, body: { error: 'Code de dépôt incorrect.' } };
+  }
+  if (typeof body.id !== 'string' || !UUID_PATTERN.test(body.id)) {
+    return { status: 400, body: { error: 'Identifiant de document invalide.' } };
+  }
+
+  const lookup = tableUrl(config, { select: 'id,storage_path', id: `eq.${body.id}`, limit: '1' });
+  const lookupResponse = await fetch(lookup, { headers: jsonHeaders(config), signal: AbortSignal.timeout(15000) });
+  if (!lookupResponse.ok) throw new Error(`Recherche du document refusée (${lookupResponse.status}).`);
+  const matches = await lookupResponse.json();
+  if (!Array.isArray(matches) || !matches.length) {
+    return { status: 404, body: { error: 'Document introuvable.' } };
+  }
+
+  const deleteUrl = tableUrl(config, { id: `eq.${body.id}` });
+  const deleteResponse = await fetch(deleteUrl, {
+    method: 'DELETE',
+    headers: { ...jsonHeaders(config), Prefer: 'return=representation' },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!deleteResponse.ok) throw new Error(`Suppression de la fiche refusée (${deleteResponse.status}).`);
+  const deletedRows = await deleteResponse.json();
+  if (!Array.isArray(deletedRows) || !deletedRows.length) {
+    return { status: 404, body: { error: 'Document introuvable.' } };
+  }
+
+  const encodedPath = matches[0].storage_path.split('/').map(encodeURIComponent).join('/');
+  const storageUrl = `${config.supabaseUrl}/storage/v1/object/${BUCKET}/${encodedPath}`;
+  const storageResponse = await fetch(storageUrl, {
+    method: 'DELETE',
+    headers: jsonHeaders(config),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!storageResponse.ok) {
+    console.error('La fiche a été supprimée, mais le fichier privé n’a pas pu être supprimé :', storageResponse.status);
+  }
+  return { status: 200, body: { success: true, storageCleanup: storageResponse.ok } };
+}
+
 module.exports = async function handler(request, response) {
   response.setHeader('Cache-Control', 'no-store');
   const config = getConfig();
@@ -189,10 +239,12 @@ module.exports = async function handler(request, response) {
   }
   if (!isSameOriginRequest(request)) return response.status(403).json({ error: 'Origine de la demande non autorisée.' });
   const body = request.body && typeof request.body === 'object' ? request.body : {};
-  if (body.action !== 'upload') return response.status(400).json({ error: 'Action de dépôt invalide.' });
+  if (!['upload', 'delete'].includes(body.action)) return response.status(400).json({ error: 'Action de script invalide.' });
 
   try {
-    const result = await uploadScript(config, body);
+    const result = body.action === 'delete'
+      ? await deleteScript(config, body)
+      : await uploadScript(config, body);
     return response.status(result.status).json(result.body);
   } catch (error) {
     console.error('Erreur lors du dépôt du script de campagne :', error);
