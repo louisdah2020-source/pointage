@@ -32,7 +32,7 @@
       padding-top: 40px; 
     }
     .app-container {
-      max-width: 800px;
+      max-width: 1200px;
       margin: 0 auto;
     }
     .card {
@@ -87,6 +87,42 @@
     .btn-pointage.btn-danger { background: linear-gradient(125deg, #c94458, #e36a73); color: #fff; }
     .admin-header { background: var(--primary-color); color: white; border-radius: 30px 30px 0 0; padding: 20px; }
     .hidden { display: none !important; }
+    .workspace-subnav {
+      display: flex;
+      gap: 0.55rem;
+      overflow-x: auto;
+      padding: 0.35rem 0.15rem 0.8rem;
+      margin-bottom: 1rem;
+      scrollbar-width: thin;
+    }
+    .workspace-subnav .btn {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      padding: 0.65rem 1rem;
+      color: var(--text-color, #243443);
+      background: var(--surface-raised, #fff);
+      border: 1px solid rgba(46, 49, 146, 0.14);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .workspace-subnav .btn.active {
+      color: #fff;
+      background: var(--primary-color);
+      border-color: var(--primary-color);
+      box-shadow: 0 5px 14px rgba(46, 49, 146, 0.2);
+    }
+    .workspace-subnav .btn:focus-visible {
+      outline: 3px solid rgba(76, 201, 240, 0.65);
+      outline-offset: 2px;
+    }
+    .admin-subnav { overflow-x: auto; flex-wrap: nowrap; }
+    .admin-subnav .nav-link {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding: 0.75rem 0.9rem;
+      font-size: 0.9rem;
+    }
+    .admin-subnav .nav-link i { font-size: 1rem; margin-right: 0.35rem; }
     .status-badge { font-size: 0.85rem; padding: 6px 12px; border-radius: 20px; }
     .nav-pills .nav-link { 
       color: #ffffff90; 
@@ -974,25 +1010,17 @@
 
   <!-- VUE AGENT -->
   <div id="agentView" class="animate__animated animate__fadeIn">
-    <div class="card p-4 mb-4">
+    <nav class="workspace-subnav" data-workspace-nav="agent" aria-label="Pages agent">
+      <button type="button" class="btn active" aria-current="page" onclick="switchWorkspacePage('agent', 'attendance', this)"><i class="bi bi-clock me-1" aria-hidden="true"></i>Pointage</button>
+      <button type="button" class="btn" onclick="switchWorkspacePage('agent', 'followup', this)"><i class="bi bi-graph-up me-1" aria-hidden="true"></i>Mon suivi</button>
+      <button type="button" class="btn" onclick="switchWorkspacePage('agent', 'scripts', this)"><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Scripts</button>
+    </nav>
+    <div id="agentAttendancePage" class="card p-4 mb-4">
       <div class="mb-4">
         <label for="agentName" class="form-label fw-bold small text-muted text-uppercase ms-2">Votre Nom</label>
         <select id="agentName" class="form-select form-select-lg" onchange="clearPromisePerformanceAlert(); loadAgentTodayStats(); loadAgentCampaignScripts()">
           <option value="" disabled selected>Choisir un profil...</option>
         </select>
-      </div>
-
-      <div id="agentCampaignScriptsSection" class="mb-4 p-3 bg-light rounded-4 hidden">
-        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-          <h6 class="fw-bold mb-0"><i class="bi bi-file-earmark-text me-2"></i>Scripts de campagne</h6>
-          <button type="button" class="btn btn-outline-primary btn-sm" onclick="loadAgentCampaignScripts()">Actualiser</button>
-        </div>
-        <label for="agentScriptsCampaign" class="form-label small fw-bold">Campagne</label>
-        <select id="agentScriptsCampaign" class="form-select form-select-sm mb-3" onchange="renderAgentCampaignScripts()">
-          <option value="UNADEV">UNADEV</option>
-          <option value="APF">APF</option>
-        </select>
-        <div id="agentCampaignScriptsList" class="small text-muted" aria-live="polite">Choisissez votre profil pour consulter les scripts disponibles.</div>
       </div>
 
       <div id="btnContainer">
@@ -1059,6 +1087,23 @@
       <div id="promisePerformanceAlert" class="mt-3 alert rounded-4 shadow-sm hidden text-center small fw-bold" role="alert" aria-live="assertive"></div>
     </div>
 
+    <div id="agentCampaignScriptsSection" class="card p-4 mb-4 hidden">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-1"><i class="bi bi-file-earmark-text me-2"></i>Scripts de campagne</h5>
+          <p class="small text-muted mb-0">Consultez les documents de votre campagne.</p>
+        </div>
+        <button type="button" class="btn btn-outline-primary btn-sm" onclick="loadAgentCampaignScripts()">Actualiser</button>
+      </div>
+      <label for="agentScriptsCampaign" class="form-label small fw-bold">Campagne</label>
+      <select id="agentScriptsCampaign" class="form-select form-select-sm mb-3" onchange="renderAgentCampaignScripts()">
+        <option value="UNADEV">UNADEV</option>
+        <option value="APF">APF</option>
+      </select>
+      <div id="agentCampaignScriptsList" class="small text-muted" aria-live="polite">Choisissez votre profil pour consulter les scripts disponibles.</div>
+    </div>
+
+    <div id="agentFollowupPage" class="hidden">
     <div id="agentTodaySection" class="card p-4 hidden">
         <h6 class="fw-bold mb-3"><i class="bi bi-calendar-check me-2"></i>Aujourd'hui</h6>
         <div id="agentHistory"></div>
@@ -1067,11 +1112,18 @@
         <div id="agentImportedPerformanceStats"></div>
         <div id="agentMonthlyHistory"></div>
     </div>
+    </div>
   </div>
 
   <!-- VUE MANAGER -->
   <div id="managerView" class="hidden animate__animated animate__fadeIn">
-    <div class="card p-4 mb-4 border-top border-4" style="border-top-color: var(--manager-color) !important;">
+    <nav class="workspace-subnav" data-workspace-nav="manager" aria-label="Pages Manager">
+      <button type="button" class="btn active" aria-current="page" onclick="switchWorkspacePage('manager', 'overview', this)"><i class="bi bi-house me-1" aria-hidden="true"></i>Vue d’ensemble</button>
+      <button type="button" class="btn" onclick="switchWorkspacePage('manager', 'reports', this)"><i class="bi bi-bar-chart me-1" aria-hidden="true"></i>Rapports</button>
+      <button type="button" class="btn" onclick="switchWorkspacePage('manager', 'scripts', this)"><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Scripts</button>
+    </nav>
+    <div id="managerOverviewPage">
+    <div class="card p-4 mb-4 border-top border-4" data-manager-page="overview" style="border-top-color: var(--manager-color) !important;">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="fw-bold mb-0 text-uppercase" style="color: var(--manager-color)">Espace Manager</h5>
         <span class="badge text-bg-light">Espace Manager</span>
@@ -1112,7 +1164,7 @@
       <div id="managerFeedback" class="mt-3 alert rounded-4 shadow-sm hidden text-center small fw-bold"></div>
     </div>
 
-    <div id="managerTodaySection" class="card p-4 mb-4 hidden">
+    <div id="managerTodaySection" class="card p-4 mb-4 hidden" data-manager-page="overview">
         <h6 class="fw-bold mb-3"><i class="bi bi-calendar-check me-2"></i>Mon Historique</h6>
         <div id="managerPerformanceStats"></div>
         <div id="managerHistory"></div>
@@ -1120,7 +1172,7 @@
         <div id="managerMonthlyHistory"></div>
     </div>
 
-    <div id="teamStatusSection" class="card p-4">
+    <div id="teamStatusSection" class="card p-4" data-manager-page="overview">
         <h6 class="fw-bold mb-3"><i class="bi bi-people-fill me-2"></i>Statut de l'équipe (Aujourd'hui)</h6>
         <div class="table-responsive">
             <table class="table table-sm small">
@@ -1129,7 +1181,8 @@
         </div>
     </div>
 
-    <div id="performanceStatsUploadSection" class="card p-4 mt-4">
+    </div>
+    <div id="performanceStatsUploadSection" class="card p-4 mt-4 hidden" data-manager-page="reports">
         <h6 class="fw-bold mb-3"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Déposer le reporting Excel</h6>
         <p class="small text-muted">Choisissez une campagne. Chaque dépôt est conservé et ses statistiques sont importées immédiatement.</p>
         <div class="mb-3">
@@ -1154,9 +1207,13 @@
         <div id="monthlyPerformanceUploadFeedback" class="mt-3 alert rounded-4 shadow-sm hidden text-center small fw-bold"></div>
     </div>
 
-    <div class="card p-4 mt-4">
+    <div class="card p-4 mt-4 hidden" data-manager-page="scripts">
       <h6 class="fw-bold mb-2"><i class="bi bi-file-earmark-arrow-up me-2"></i>Déposer un script de campagne</h6>
       <p class="small text-muted">Ajoutez un document PDF ou Word, puis indiquez son titre et sa campagne. Les agents le retrouveront dans leur espace.</p>
+      <div class="mb-3">
+        <label for="campaignScriptUploadPassword" class="form-label small fw-bold">Code sécurisé de dépôt</label>
+        <input type="password" id="campaignScriptUploadPassword" class="form-control" autocomplete="current-password">
+      </div>
       <div class="mb-3">
         <label for="campaignScriptTitle" class="form-label small fw-bold">Titre du document</label>
         <input id="campaignScriptTitle" class="form-control" maxlength="120" placeholder="Ex. Script de prospection">
@@ -1182,7 +1239,7 @@
       <div id="managerCampaignScriptsHistory" class="small text-muted" aria-live="polite">Chargement de l’historique...</div>
     </div>
 
-    <div class="card p-4 mt-4">
+    <div class="card p-4 mt-4 hidden" data-manager-page="reports">
         <h6 class="fw-bold mb-3"><i class="bi bi-upload me-2"></i>Importer les statistiques quotidiennes</h6>
         <div class="mb-3">
             <label for="performanceFileInput" class="form-label small fw-bold">Sélectionner un fichier CSV quotidien</label>
@@ -1206,6 +1263,11 @@
         <span class="badge text-bg-light">Espace réservé</span>
       </div>
       <div id="itFeedback" class="alert alert-info rounded-4 hidden" role="status" aria-live="polite"></div>
+      <nav class="workspace-subnav" data-workspace-nav="it" aria-label="Pages IT">
+        <button type="button" class="btn active" aria-current="page" onclick="switchWorkspacePage('it', 'devices', this)"><i class="bi bi-pc-display me-1" aria-hidden="true"></i>Équipements</button>
+        <button type="button" class="btn" onclick="switchWorkspacePage('it', 'tickets', this)"><i class="bi bi-wrench-adjustable me-1" aria-hidden="true"></i>Tickets</button>
+      </nav>
+      <section id="itDevicesPage" data-it-page="devices">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <h6 class="fw-bold mb-0">Postes et dernier pointage</h6>
         <button class="btn btn-outline-primary btn-sm" onclick="loadITDashboard()"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</button>
@@ -1218,6 +1280,8 @@
           <tbody id="itDevicesTable"></tbody>
         </table>
       </div>
+      </section>
+      <section id="itTicketsPage" class="hidden" data-it-page="tickets">
       <h6 class="fw-bold mb-2">Tickets d’intervention</h6>
       <div class="table-responsive">
         <table class="table table-hover align-middle small">
@@ -1227,6 +1291,7 @@
           <tbody id="itTicketsTable"></tbody>
         </table>
       </div>
+      </section>
     </div>
   </div>
 
@@ -1234,7 +1299,7 @@
   <div id="adminView" class="hidden animate__animated animate__fadeIn">
     <div class="card">
       <div class="admin-header">
-        <nav class="nav nav-pills nav-justified">
+        <nav class="nav nav-pills nav-justified admin-subnav">
           <button class="nav-link active" onclick="switchTab('tab-agents', this)"><i class="bi bi-people"></i> RH</button>
           <button class="nav-link" onclick="switchTab('tab-reports', this)"><i class="bi bi-bar-chart"></i> Rapports</button>
           <button class="nav-link" onclick="switchTab('tab-conges', this)"><i class="bi bi-calendar-event"></i> Congés</button>
@@ -3993,6 +4058,59 @@
     });
   }
 
+  function switchWorkspacePage(role, page, button) {
+    const pageIds = {
+      agent: {
+        attendance: ['agentAttendancePage'],
+        followup: ['agentFollowupPage'],
+        scripts: ['agentCampaignScriptsSection']
+      },
+      manager: {
+        overview: ['managerOverviewPage'],
+        reports: [],
+        scripts: []
+      },
+      it: {
+        devices: ['itDevicesPage'],
+        tickets: ['itTicketsPage']
+      }
+    };
+    const pages = pageIds[role];
+    if (!pages || !pages[page]) return;
+
+    const nav = document.querySelector(`[data-workspace-nav="${role}"]`);
+    if (nav) {
+      nav.querySelectorAll('button').forEach(item => {
+        const active = item === button;
+        item.classList.toggle('active', active);
+        if (active) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+      });
+    }
+
+    if (role === 'manager') {
+      document.getElementById('managerOverviewPage').classList.toggle('hidden', page !== 'overview');
+      document.querySelectorAll('[data-manager-page]').forEach(item => {
+        item.classList.toggle('hidden', item.dataset.managerPage !== page);
+      });
+    } else {
+      for (const [pageName, ids] of Object.entries(pages)) {
+        for (const id of ids) document.getElementById(id).classList.toggle('hidden', pageName !== page);
+      }
+    }
+
+    if (role === 'agent') {
+      const scriptsButton = document.getElementById('agentScriptsAccessButton');
+      scriptsButton.setAttribute('aria-expanded', String(page === 'scripts'));
+      if (page === 'scripts') {
+        const name = document.getElementById('agentName').value;
+        if (name) loadAgentCampaignScripts();
+        else document.getElementById('agentCampaignScriptsList').textContent = 'Choisissez votre profil pour consulter les scripts disponibles.';
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function switchTab(id, el) {
     // Masquer tous les onglets possibles pour éviter les superpositions
     ['tab-agents', 'tab-reports', 'tab-conges', 'tab-gestion-detaillee', 'tab-effectif', 'tab-compta', 'tab-managers', 'tab-archive', 'tab-supervisor'].forEach(tabId => {
@@ -5012,12 +5130,7 @@
   function toggleAgentCampaignScripts() {
     const agentName = document.getElementById('agentName').value;
     if (!agentName) return;
-    const section = document.getElementById('agentCampaignScriptsSection');
-    const button = document.getElementById('agentScriptsAccessButton');
-    const isOpening = section.classList.contains('hidden');
-    section.classList.toggle('hidden', !isOpening);
-    button.setAttribute('aria-expanded', String(isOpening));
-    if (isOpening) loadAgentCampaignScripts();
+    switchWorkspacePage('agent', 'scripts', document.querySelector('[data-workspace-nav="agent"] button:nth-child(3)'));
   }
 
   async function openCampaignScript(id) {
@@ -5036,7 +5149,7 @@
     const campaign = document.getElementById('campaignScriptCampaign').value;
     const fileInput = document.getElementById('campaignScriptFile');
     const file = fileInput.files[0];
-    const password = document.getElementById('performanceUploadPassword').value;
+    const password = document.getElementById('campaignScriptUploadPassword').value;
     const feedbackId = 'campaignScriptUploadFeedback';
 
     if (!title) return showFeedback('Saisissez le titre du document.', true, feedbackId);
@@ -5072,7 +5185,7 @@
       showFeedback(`Document « ${title} » déposé pour ${campaign}.`, false, feedbackId);
       document.getElementById('campaignScriptTitle').value = '';
       fileInput.value = '';
-      document.getElementById('performanceUploadPassword').value = '';
+      document.getElementById('campaignScriptUploadPassword').value = '';
       await loadAgentCampaignScripts();
       await loadManagerCampaignScripts();
     } catch (error) {
@@ -5125,7 +5238,7 @@
 
   async function deleteCampaignScript(script) {
     if (!confirm(`Supprimer « ${script.title} » de la campagne ${script.campaign} ?`)) return;
-    const password = document.getElementById('performanceUploadPassword').value;
+    const password = document.getElementById('campaignScriptUploadPassword').value;
     if (!password) {
       showFeedback('Saisissez le code sécurisé de dépôt dans le formulaire de reporting Excel.', true, 'campaignScriptUploadFeedback');
       return;
@@ -5138,7 +5251,7 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'La suppression du document a échoué.');
-      document.getElementById('performanceUploadPassword').value = '';
+      document.getElementById('campaignScriptUploadPassword').value = '';
       showFeedback(`Document « ${script.title} » supprimé.`, false, 'campaignScriptUploadFeedback');
       await loadManagerCampaignScripts();
       await loadAgentCampaignScripts();
