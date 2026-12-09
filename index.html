@@ -962,9 +962,12 @@
   <div class="text-center mb-4">
     <div id="liveClock">00:00:00</div>
     <div id="liveDate" class="text-muted small fw-bold text-uppercase">Lundi 1 Janvier</div>
-    <div class="d-flex justify-content-center">
+    <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
       <button id="roleAccessButton" class="btn mt-2" type="button" onclick="openRoleLoginModal()">
         <i class="bi bi-person-lock me-1" aria-hidden="true"></i>Connexion espace professionnel
+      </button>
+      <button id="agentScriptsAccessButton" class="btn btn-outline-primary mt-2 hidden" type="button" onclick="toggleAgentCampaignScripts()" aria-controls="agentCampaignScriptsSection" aria-expanded="false">
+        <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Scripts
       </button>
     </div>
   </div>
@@ -974,9 +977,22 @@
     <div class="card p-4 mb-4">
       <div class="mb-4">
         <label for="agentName" class="form-label fw-bold small text-muted text-uppercase ms-2">Votre Nom</label>
-        <select id="agentName" class="form-select form-select-lg" onchange="clearPromisePerformanceAlert(); loadAgentTodayStats()">
+        <select id="agentName" class="form-select form-select-lg" onchange="clearPromisePerformanceAlert(); loadAgentTodayStats(); loadAgentCampaignScripts()">
           <option value="" disabled selected>Choisir un profil...</option>
         </select>
+      </div>
+
+      <div id="agentCampaignScriptsSection" class="mb-4 p-3 bg-light rounded-4 hidden">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+          <h6 class="fw-bold mb-0"><i class="bi bi-file-earmark-text me-2"></i>Scripts de campagne</h6>
+          <button type="button" class="btn btn-outline-primary btn-sm" onclick="loadAgentCampaignScripts()">Actualiser</button>
+        </div>
+        <label for="agentScriptsCampaign" class="form-label small fw-bold">Campagne</label>
+        <select id="agentScriptsCampaign" class="form-select form-select-sm mb-3" onchange="renderAgentCampaignScripts()">
+          <option value="UNADEV">UNADEV</option>
+          <option value="APF">APF</option>
+        </select>
+        <div id="agentCampaignScriptsList" class="small text-muted" aria-live="polite">Choisissez votre profil pour consulter les scripts disponibles.</div>
       </div>
 
       <div id="btnContainer">
@@ -1136,6 +1152,28 @@
             <i class="bi bi-cloud-arrow-up me-2"></i>Déposer et synchroniser le classeur
         </button>
         <div id="monthlyPerformanceUploadFeedback" class="mt-3 alert rounded-4 shadow-sm hidden text-center small fw-bold"></div>
+    </div>
+
+    <div class="card p-4 mt-4">
+      <h6 class="fw-bold mb-2"><i class="bi bi-file-earmark-arrow-up me-2"></i>Déposer un script de campagne</h6>
+      <p class="small text-muted">Ajoutez un document PDF ou Word, puis indiquez son titre et sa campagne. Les agents le retrouveront dans leur espace.</p>
+      <div class="mb-3">
+        <label for="campaignScriptTitle" class="form-label small fw-bold">Titre du document</label>
+        <input id="campaignScriptTitle" class="form-control" maxlength="120" placeholder="Ex. Script de prospection">
+      </div>
+      <div class="mb-3">
+        <label for="campaignScriptCampaign" class="form-label small fw-bold">Campagne</label>
+        <select id="campaignScriptCampaign" class="form-select">
+          <option value="UNADEV">UNADEV</option>
+          <option value="APF">APF</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label for="campaignScriptFile" class="form-label small fw-bold">Document PDF ou Word (3 Mo maximum)</label>
+        <input type="file" id="campaignScriptFile" class="form-control" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+      </div>
+      <button type="button" class="btn btn-manager w-100" onclick="uploadCampaignScript()"><i class="bi bi-cloud-arrow-up me-2"></i>Déposer le document</button>
+      <div id="campaignScriptUploadFeedback" class="mt-3 alert rounded-4 shadow-sm hidden text-center small fw-bold" role="status"></div>
     </div>
 
     <div class="card p-4 mt-4">
@@ -1773,6 +1811,7 @@
   let currentPointage = null; // État global pour synchroniser l'UI avec la base de données
   let lastNotificationMinute = -1;
   let agentImportedPerformanceReports = [];
+  let agentCampaignScripts = [];
 
   function applyTheme(theme) {
     const isDark = theme === 'dark';
@@ -3333,6 +3372,10 @@
   function updateRoleAccessButton() {
     const button = document.getElementById('roleAccessButton');
     const activeRole = userIsAdmin ? 'Admin' : userIsManager ? 'Manager' : userIsIT ? 'IT' : null;
+    const scriptsButton = document.getElementById('agentScriptsAccessButton');
+    if (scriptsButton) {
+      scriptsButton.classList.toggle('hidden', Boolean(activeRole) || !document.getElementById('agentName').value);
+    }
     if (activeRole) {
       button.innerHTML = `<i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Quitter l’espace ${activeRole}`;
       button.onclick = logoutRoleView;
@@ -4903,6 +4946,129 @@
     } catch (error) {
       console.error('Erreur lors du dépôt du rapport Excel :', error);
       showFeedback(error.message || 'Erreur lors du dépôt du classeur.', true, feedbackId);
+    }
+  }
+
+  function renderAgentCampaignScripts() {
+    const list = document.getElementById('agentCampaignScriptsList');
+    const campaign = document.getElementById('agentScriptsCampaign').value;
+    const scripts = agentCampaignScripts.filter(item => item.campaign === campaign);
+    list.replaceChildren();
+    if (!scripts.length) {
+      list.textContent = 'Aucun script disponible pour cette campagne.';
+      return;
+    }
+
+    const group = document.createElement('div');
+    group.className = 'list-group';
+    for (const script of scripts) {
+      const row = document.createElement('div');
+      row.className = 'list-group-item d-flex justify-content-between align-items-center gap-3';
+      const details = document.createElement('div');
+      const title = document.createElement('div');
+      title.className = 'fw-bold text-dark';
+      title.textContent = script.title;
+      const fileName = document.createElement('div');
+      fileName.className = 'small text-muted';
+      fileName.textContent = script.file_name;
+      details.append(title, fileName);
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'btn btn-sm btn-primary flex-shrink-0';
+      open.textContent = 'Ouvrir';
+      open.addEventListener('click', () => openCampaignScript(script.id));
+      row.append(details, open);
+      group.append(row);
+    }
+    list.append(group);
+  }
+
+  async function loadAgentCampaignScripts() {
+    const section = document.getElementById('agentCampaignScriptsSection');
+    const list = document.getElementById('agentCampaignScriptsList');
+    const agentName = document.getElementById('agentName').value;
+    const accessButton = document.getElementById('agentScriptsAccessButton');
+    accessButton.classList.toggle('hidden', !agentName || userIsAdmin || userIsManager || userIsIT);
+    if (!agentName || section.classList.contains('hidden')) return;
+    list.textContent = 'Chargement des scripts...';
+    try {
+      const response = await fetch('/api/campaign-scripts', { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossible de charger les scripts.');
+      agentCampaignScripts = result.scripts || [];
+      renderAgentCampaignScripts();
+    } catch (error) {
+      list.textContent = error.message || 'Impossible de charger les scripts.';
+    }
+  }
+
+  function toggleAgentCampaignScripts() {
+    const agentName = document.getElementById('agentName').value;
+    if (!agentName) return;
+    const section = document.getElementById('agentCampaignScriptsSection');
+    const button = document.getElementById('agentScriptsAccessButton');
+    const isOpening = section.classList.contains('hidden');
+    section.classList.toggle('hidden', !isOpening);
+    button.setAttribute('aria-expanded', String(isOpening));
+    if (isOpening) loadAgentCampaignScripts();
+  }
+
+  async function openCampaignScript(id) {
+    try {
+      const response = await fetch(`/api/campaign-scripts?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok || !result.url) throw new Error(result.error || 'Impossible d’ouvrir ce document.');
+      window.location.assign(result.url);
+    } catch (error) {
+      alert(error.message || 'Impossible d’ouvrir ce document.');
+    }
+  }
+
+  async function uploadCampaignScript() {
+    const title = document.getElementById('campaignScriptTitle').value.trim();
+    const campaign = document.getElementById('campaignScriptCampaign').value;
+    const fileInput = document.getElementById('campaignScriptFile');
+    const file = fileInput.files[0];
+    const password = document.getElementById('performanceUploadPassword').value;
+    const feedbackId = 'campaignScriptUploadFeedback';
+
+    if (!title) return showFeedback('Saisissez le titre du document.', true, feedbackId);
+    if (!file) return showFeedback('Sélectionnez un document PDF ou Word.', true, feedbackId);
+    if (!/\.(pdf|doc|docx)$/i.test(file.name)) {
+      return showFeedback('Seuls les fichiers PDF et Word (.doc, .docx) sont acceptés.', true, feedbackId);
+    }
+    if (file.size === 0 || file.size > 3 * 1024 * 1024) {
+      return showFeedback('Le document doit peser au maximum 3 Mo.', true, feedbackId);
+    }
+    if (!password) return showFeedback('Saisissez le code sécurisé de dépôt dans le formulaire de reporting Excel.', true, feedbackId);
+
+    const feedback = document.getElementById(feedbackId);
+    feedback.className = 'mt-3 alert rounded-4 shadow-sm alert-info text-center small fw-bold';
+    feedback.textContent = 'Dépôt du document en cours...';
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+      }
+      const response = await fetch('/api/campaign-scripts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'upload', password, campaign, title,
+          fileName: file.name, fileBase64: btoa(binary)
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Le dépôt du document a échoué.');
+      showFeedback(`Document « ${title} » déposé pour ${campaign}.`, false, feedbackId);
+      document.getElementById('campaignScriptTitle').value = '';
+      fileInput.value = '';
+      document.getElementById('performanceUploadPassword').value = '';
+      await loadAgentCampaignScripts();
+    } catch (error) {
+      showFeedback(error.message || 'Erreur lors du dépôt du document.', true, feedbackId);
     }
   }
 
