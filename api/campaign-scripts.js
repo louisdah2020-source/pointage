@@ -172,7 +172,6 @@ module.exports = async function handler(request, response) {
     try {
       if (id !== null && id !== undefined) {
         if (typeof id !== 'string' || !UUID_PATTERN.test(id)) return response.status(400).json({ error: 'Identifiant de document invalide.' });
-        if (!isSameOriginRequest(request)) return response.status(403).json({ error: 'Origine de la demande non autorisée.' });
         const url = await createDownloadUrl(config, id);
         return url ? response.status(200).json({ success: true, url }) : response.status(404).json({ error: 'Document introuvable.' });
       }
