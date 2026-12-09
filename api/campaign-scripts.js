@@ -1,7 +1,6 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const { isSameOriginRequest } = require('../lib/admin-auth');
 
 const BUCKET = 'campaign-scripts';
 const CAMPAIGNS = ['UNADEV', 'APF'];
@@ -37,6 +36,23 @@ function tableUrl(config, params = {}) {
 
 function validTitle(value) {
   return typeof value === 'string' && value.trim().length >= 2 && value.trim().length <= 120;
+}
+
+function isSameOriginRequest(request) {
+  const headers = request.headers || {};
+  const origin = headers.origin;
+  const forwardedHost = headers['x-forwarded-host'];
+  const requestHost = (forwardedHost || headers.host || '').split(',')[0].trim().toLowerCase();
+  const forwardedProtocol = (headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (typeof origin !== 'string' || !requestHost) return false;
+
+  try {
+    const parsedOrigin = new URL(origin);
+    if (parsedOrigin.host.toLowerCase() !== requestHost) return false;
+    return !forwardedProtocol || parsedOrigin.protocol === `${forwardedProtocol}:`;
+  } catch {
+    return false;
+  }
 }
 
 async function listScripts(config) {
